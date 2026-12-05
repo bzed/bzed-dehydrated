@@ -188,6 +188,10 @@ is harmless, but unnecessary.
           job_runner_log_level => 'debug',
         }
 
+    At `debug` the full output of the domain validation hook and of dehydrated is logged, so hooks
+    must not print credentials taken from `dehydrated_environment`. The journal itself is readable
+    by members of the `systemd-journal` group.
+
     The unit runs the job runner with the ruby of the agent installation
     (`/opt/puppetlabs/puppet/bin/ruby` under puppetlabs/openvox, `/usr/bin/ruby` otherwise);
     set `job_runner_ruby` if you want a different interpreter.
