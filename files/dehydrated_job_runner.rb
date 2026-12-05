@@ -161,17 +161,76 @@ def sign_csr(dehydrated_config, csr_file, crt_file, ca_file)
   [stdout, stderr, status]
 end
 
-def cert_still_valid?(crt_file, days_valid = 30)
-  return unless File.exist?(crt_file)
+# Prefix of every per-request log line, so runs with several requests stay
+# readable.
+def request_tag(fqdn, dn)
+  "[#{fqdn}/#{dn}]"
+end
 
-  raw_crt = File.read(crt_file)
+# Returns [state, not_after] for the certificate in file: :missing when there
+# is no file, :unreadable when it is not a certificate, :expiring when it
+# expires within days_valid and :valid otherwise. Only :valid means the
+# certificate is still good enough to keep.
+def certificate_state(file, days_valid = 30)
+  return [:missing, nil] unless File.exist?(file)
+
+  raw_crt = File.read(file)
   begin
     crt = OpenSSL::X509::Certificate.new(raw_crt)
     min_valid = Time.now + (days_valid * 24 * 60 * 60)
-    crt.not_after > min_valid
+    if crt.not_after > min_valid
+      [:valid, crt.not_after]
+    else
+      [:expiring, crt.not_after]
+    end
   rescue OpenSSL::X509::CertificateError
-    false
+    [:unreadable, nil]
   end
+end
+
+# Keys of current whose value differs in new, i.e. the config changes that
+# make an update necessary. Adding keys is allowed, so only known keys count.
+def changed_config_keys(current, new)
+  current.keys.reject { |key| new.key?(key) && new[key] == current[key] }.sort
+end
+
+# First non-empty line of a tool's output (stderr first): what a one-line
+# error message can usefully say about why it failed.
+def first_output_line(stdout, stderr)
+  [stderr, stdout].each do |output|
+    line = output.to_s.lines.map(&:strip).reject(&:empty?).first
+    return line if line
+  end
+  'no output'
+end
+
+# Human readable reason why a certificate file needs to be replaced, nil when
+# it is still good.
+def certificate_reason(label, state, not_after)
+  case state
+  when :missing
+    "#{label} missing"
+  when :unreadable
+    "#{label} unreadable"
+  when :expiring
+    days_left = ((not_after - Time.now) / 86_400).floor
+    "#{label} expires #{not_after.utc.strftime('%Y-%m-%d')} (in #{days_left} days)"
+  end
+end
+
+# Human readable reasons why a certificate is requested (or re-signed). An
+# empty list means there is nothing to do.
+def renewal_reasons(config_keys:, csr_update:, crt_state:, ca_state:)
+  reasons = []
+  reasons << "configuration changed: #{config_keys.join(', ')}" unless config_keys.empty?
+  reasons << 'new CSR' if csr_update == :new
+  reasons << 'CSR changed' if csr_update == :changed
+
+  { 'certificate' => crt_state, 'CA chain' => ca_state }.each do |label, (state, not_after)|
+    reason = certificate_reason(label, state, not_after)
+    reasons << reason if reason
+  end
+  reasons
 end
 
 # Key policy: RSA keys need at least 3072 bits, EC keys must not use P-256.
@@ -207,23 +266,73 @@ rescue OpenSSL::PKey::PKeyError => e
   "CSR public key could not be read: #{e.message}"
 end
 
+# Writes the CSR when its content changed, dropping the certificates that no
+# longer belong to it. Returns :new when there was no CSR yet, :changed when
+# the content differs and nil when the CSR is up to date.
 def update_csr(csr_content, csr_file, crt_file, ca_file)
-  # only update csr if we have new content
-  needs_update = false
-  if File.exist?(csr_file)
-    old_csr_content = File.read(csr_file)
-    needs_update = true if old_csr_content != csr_content
-  else
-    needs_update = true
-  end
-  if needs_update
-    FileUtils.rm_f(ca_file)
-    FileUtils.rm_f(crt_file)
+  update = if !File.exist?(csr_file)
+             :new
+           elsif File.read(csr_file) != csr_content
+             :changed
+           end
+  return nil unless update
 
-    File.write(csr_file, csr_content)
+  FileUtils.rm_f(ca_file)
+  FileUtils.rm_f(crt_file)
+
+  File.write(csr_file, csr_content)
+  update
+end
+
+def account_registered?(account_json)
+  return false unless File.exist?(account_json)
+
+  JSON.parse(File.read(account_json))['status'] == 'valid'
+rescue JSON::ParserError
+  false
+end
+
+# Registers the ACME account when the stored registration is missing or not
+# valid. Returns nil on success and the error tuple on failure.
+def register_account_if_needed(tag, config, dehydrated_config, letsencrypt_ca_hash)
+  # prior to 2024-04, the config did not contain the request_account_dir.  Fall back to the
+  # previous method if we don't have request_account_dir in the config (yet?).
+  accounts_dir = config['request_account_dir'] || File.join(config['request_fqdn_dir'], 'accounts')
+  account_json = File.join(accounts_dir, letsencrypt_ca_hash, 'registration_info.json')
+  return nil if account_registered?(account_json)
+
+  log.info("#{tag} registering ACME account")
+  stdout, stderr, status = register_account(dehydrated_config)
+  return nil unless status.positive?
+
+  log.error("#{tag} account registration failed (exit #{status}): #{first_output_line(stdout, stderr)}")
+  ['Account registration failed', stdout, stderr, status]
+end
+
+def usable_hook?(hook)
+  hook.nil? || hook.empty? || (File.exist?(hook) && File.executable?(hook))
+end
+
+# Runs the domain validation hook and checks the dehydrated hook before the
+# CSR may be signed. Returns nil when signing may go ahead and the error tuple
+# otherwise.
+def preparation_failure(tag, config, dn, subject_alternative_names)
+  validation_hook = config['dehydrated_domain_validation_hook_script']
+  if validation_hook && !validation_hook.empty?
+    stdout, stderr, status = run_domain_validation_hook(validation_hook, dn, subject_alternative_names)
+    if status.positive?
+      log.error("#{tag} domain validation hook failed (exit #{status}): #{first_output_line(stdout, stderr)}")
+      return ['Domain validation hook failed', stdout, stderr, status]
+    end
   end
 
-  needs_update
+  hook = config['dehydrated_hook_script']
+  # nothing else to do here, the hook is configured
+  # in the dehydrated config file already.
+  return nil if usable_hook?(hook)
+
+  log.error("#{tag} dehydrated hook #{hook} does not exist or is not executable")
+  ['Configured Dehydrated hook does not exist or is not executable', hook, '', 255]
 end
 
 # Run the block with the given variables set in ENV and restore the
@@ -240,12 +349,12 @@ ensure
 end
 
 def handle_request(fqdn, dn, config)
+  tag = request_tag(fqdn, dn)
   log.debug("Handling request for fqdn: #{fqdn}, dn: #{dn}")
 
   # set paths/filenames
   dehydrated_config = config['dehydrated_config']
   letsencrypt_ca_hash = config['letsencrypt_ca_hash']
-  request_fqdn_dir = config['request_fqdn_dir']
   request_base_dir = config['request_base_dir']
   base_filename = config['base_filename']
   dn_config_file = File.join(request_base_dir, "#{base_filename}.json")
@@ -254,9 +363,8 @@ def handle_request(fqdn, dn, config)
   csr_file = File.join(request_base_dir, "#{base_filename}.csr")
   ca_file = File.join(request_base_dir, "#{base_filename}_ca.pem")
   subject_alternative_names = config['subject_alternative_names'].sort.uniq
-  dehydrated_domain_validation_hook_script = config['dehydrated_domain_validation_hook_script']
-  dehydrated_hook_script = config['dehydrated_hook_script']
 
+  log.debug("#{tag} checking request (base filename #{base_filename})")
   log.debug("Using dehydrated config: #{dehydrated_config}")
   new_dn_config = {
     'letsencrypt_ca_hash' => letsencrypt_ca_hash,
@@ -276,74 +384,52 @@ def handle_request(fqdn, dn, config)
   FileUtils.rm_f(ocsp_file)
 
   # register / update account
-  # prior to 2024-04, the config did not contain the request_account_dir.  Fall back to the
-  # previous method if we don't have request_account_dir in the config (yet?).
-  accounts_dir = config['request_account_dir'] || File.join(request_fqdn_dir, 'accounts')
-  account_json = File.join(accounts_dir, letsencrypt_ca_hash, 'registration_info.json')
-  needs_registration = true
-  if File.exist?(account_json)
-    begin
-      registration_info = JSON.parse(File.read(account_json))
-      needs_registration = false if registration_info['status'] == 'valid'
-    rescue JSON::ParserError
-      needs_registration = true
-    end
-  end
-  if needs_registration
-    log.debug("Account registration needed for CA hash #{letsencrypt_ca_hash}")
-    stdout, stderr, status = register_account(dehydrated_config)
-    return ['Account registration failed', stdout, stderr, status] if status.positive?
-  end
+  registration_failure = register_account_if_needed(tag, config, dehydrated_config, letsencrypt_ca_hash)
+  return registration_failure if registration_failure
 
   # key_fingerprint_sha256 was removed from fact
   current_dn_config.delete('key_fingerprint_sha256')
 
-  # use >= to allow to add new things to the config hash
-  force_update = !(if Gem::Version.new(RUBY_VERSION) > Gem::Version.new('2.3')
-                     new_dn_config >= current_dn_config
-                   else
-                     current_dn_config.reduce(true) do |uptodate, n|
-                       c = n[0]
-                       s = n[1]
-                       uptodate && (new_dn_config[c] == s)
-                     end
-                   end
-                  )
-
-  log.debug("Force update due to config change: #{force_update}")
+  # adding keys to the config hash is allowed, changing a known one is not
+  config_keys = changed_config_keys(current_dn_config, new_dn_config)
+  log.debug("#{tag} configuration keys differing from the stored ones: #{config_keys.inspect}")
 
   # refuse CSRs with weak keys before touching anything on disk.
   policy_violation = csr_policy_violation(csr_content)
   if policy_violation
-    log.debug("CSR rejected: #{policy_violation}")
+    log.error("#{tag} CSR rejected by key policy: #{policy_violation}")
     return ['CSR rejected by key policy', '', policy_violation, 255]
   end
 
-  # update csr and force to
-  force_update ||= update_csr(csr_content, csr_file, crt_file, ca_file)
+  csr_update = update_csr(csr_content, csr_file, crt_file, ca_file)
+  crt_state = certificate_state(crt_file)
+  ca_state = certificate_state(ca_file)
+  reasons = renewal_reasons(
+    config_keys: config_keys,
+    csr_update: csr_update,
+    crt_state: crt_state,
+    ca_state: ca_state,
+  )
 
-  if !cert_still_valid?(crt_file) || force_update || !cert_still_valid?(ca_file)
-    log.debug("Certificate requires update. cert_still_valid?(crt_file): #{cert_still_valid?(crt_file)}, force_update: #{force_update}, cert_still_valid?(ca_file): #{cert_still_valid?(ca_file)}")
-    if dehydrated_domain_validation_hook_script && !dehydrated_domain_validation_hook_script.empty?
-      stdout, stderr, status = run_domain_validation_hook(
-        dehydrated_domain_validation_hook_script,
-        dn,
-        subject_alternative_names
-      )
-      return ['Domain validation hook failed', stdout, stderr, status] if status.positive?
-    end
+  if reasons.empty?
+    log.info("#{tag} nothing to do, certificate valid until #{crt_state[1].utc.strftime('%Y-%m-%d')}")
+  else
+    log.info("#{tag} requesting certificate: #{reasons.join(', ')}")
 
-    if !(dehydrated_hook_script.nil? || dehydrated_hook_script.empty?) && !(File.exist?(dehydrated_hook_script) && File.executable?(dehydrated_hook_script))
-      return ['Configured Dehydrated hook does not exist or is not executable',
-              dehydrated_hook_script,
-              '',
-              255]
-    end
-    # nothing else to do here, the hook is configured
-    # in the dehydrated config file already.
+    failure = preparation_failure(tag, config, dn, subject_alternative_names)
+    return failure if failure
 
     stdout, stderr, status = sign_csr(dehydrated_config, csr_file, crt_file, ca_file)
-    return ['CSR signing failed', stdout, stderr, status] if status.positive? || !File.exist?(crt_file)
+    if status.positive? || !File.exist?(crt_file)
+      log.error("#{tag} signing failed (exit #{status}): #{first_output_line(stdout, stderr)}")
+      return ['CSR signing failed', stdout, stderr, status]
+    end
+
+    issued = OpenSSL::X509::Certificate.new(File.read(crt_file))
+    log.info(
+      "#{tag} certificate issued, serial #{issued.serial.to_s(16)}, " \
+      "valid until #{issued.not_after.utc.strftime('%Y-%m-%d')}",
+    )
   end
 
   # track currently used config

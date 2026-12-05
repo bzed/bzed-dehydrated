@@ -13,8 +13,24 @@ describe 'dehydrated job runner behavior' do
   let(:dn) { 'test.example.com' }
   let(:sandbox) { JobRunnerSandbox.new }
   let(:csr_pem) { sandbox.csr }
+  let(:tag) { "[#{fqdn}/#{dn}]" }
+  # The runner logs at info unless told otherwise; JOURNAL_STREAM is stripped
+  # by the sandbox so the readable "TIMESTAMP LEVEL message" format is used.
+  let(:info_env) { { 'DEHYDRATED_LOG_LEVEL' => 'info' } }
 
   after { sandbox.cleanup }
+
+  def not_after(pem)
+    OpenSSL::X509::Certificate.new(pem).not_after.getutc
+  end
+
+  def serial(pem)
+    OpenSSL::X509::Certificate.new(pem).serial.to_s(16)
+  end
+
+  def utc_date(time)
+    time.strftime('%Y-%m-%d')
+  end
 
   def registration_call(base, dn)
     "--config #{File.join(base, "#{dn}.config")} --accept-terms --register"
@@ -31,10 +47,16 @@ describe 'dehydrated job runner behavior' do
   it 'signs a new request' do
     base = sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
 
-    _stdout, _stderr, process = sandbox.run
+    stdout, _stderr, process = sandbox.run(env: info_env)
 
     expect(process.exitstatus).to eq(0)
     expect(sandbox.calls).to eq([registration_call(base, dn), sign_call(base, dn)])
+    expect(stdout).to include("#{tag} registering ACME account")
+    expect(stdout).to include("#{tag} requesting certificate: new CSR, certificate missing, CA chain missing")
+    expect(stdout).to include(
+      "#{tag} certificate issued, serial #{serial(sandbox.file(dn, '.crt'))}, " \
+      "valid until #{utc_date(not_after(sandbox.file(dn, '.crt')))}",
+    )
     expect(sandbox.file(dn, '.csr')).to eq(csr_pem)
     expect(OpenSSL::X509::Certificate.new(sandbox.file(dn, '.crt'))).to be_a(OpenSSL::X509::Certificate)
     expect(OpenSSL::X509::Certificate.new(sandbox.file(dn, '_ca.pem'))).to be_a(OpenSSL::X509::Certificate)
@@ -57,10 +79,11 @@ describe 'dehydrated job runner behavior' do
     crt = sandbox.file(dn, '.crt')
     ca = sandbox.file(dn, '_ca.pem')
 
-    _stdout, _stderr, process = sandbox.run
+    stdout, _stderr, process = sandbox.run(env: info_env)
 
     expect(process.exitstatus).to eq(0)
     expect(sandbox.calls).to eq([])
+    expect(stdout).to include("#{tag} nothing to do, certificate valid until #{utc_date(not_after(crt))}")
     expect(sandbox.file(dn, '.crt')).to eq(crt)
     expect(sandbox.file(dn, '_ca.pem')).to eq(ca)
 
@@ -74,9 +97,10 @@ describe 'dehydrated job runner behavior' do
     sandbox.register_account
     sandbox.write_existing(dn: dn, csr_pem: sandbox.csr(cn: 'old.example.com'), crt_days_left: 60)
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).not_to be_empty
+    expect(stdout).to include("#{tag} requesting certificate: CSR changed")
     expect(sandbox.file(dn, '.csr')).to eq(csr_pem)
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
   end
@@ -85,10 +109,15 @@ describe 'dehydrated job runner behavior' do
     sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
     sandbox.register_account
     sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 10)
+    expires_at = not_after(sandbox.file(dn, '.crt'))
+    days_left = ((expires_at - Time.now) / 86_400).floor
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).not_to be_empty
+    expect(stdout).to include(
+      "#{tag} requesting certificate: certificate expires #{utc_date(expires_at)} (in #{days_left} days)",
+    )
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
   end
 
@@ -96,10 +125,15 @@ describe 'dehydrated job runner behavior' do
     sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
     sandbox.register_account
     sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 60, ca_days_left: 10)
+    ca_expires_at = OpenSSL::X509::Certificate.new(sandbox.file(dn, '_ca.pem')).not_after.getutc
+    days_left = ((ca_expires_at - Time.now) / 86_400).floor
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).not_to be_empty
+    expect(stdout).to include(
+      "#{tag} requesting certificate: CA chain expires #{utc_date(ca_expires_at)} (in #{days_left} days)",
+    )
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
   end
 
@@ -117,9 +151,10 @@ describe 'dehydrated job runner behavior' do
       },
     )
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).not_to be_empty
+    expect(stdout).to include("#{tag} requesting certificate: configuration changed: subject_alternative_names")
     expect(JSON.parse(sandbox.file(dn, '.json'))['subject_alternative_names']).to eq([dn, "www.#{dn}"])
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
   end
@@ -128,9 +163,11 @@ describe 'dehydrated job runner behavior' do
     sandbox.fake_dehydrated(register_exit: 1)
     sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).to be_empty
+    expect(stdout).to include("#{tag} registering ACME account")
+    expect(stdout).to include("#{tag} account registration failed (exit 1): no output")
     expect(sandbox.file(dn, '.crt')).to be_nil
     status = status_for(sandbox, fqdn, dn)
     expect(status['error_message']).to eq('Account registration failed')
@@ -144,9 +181,12 @@ describe 'dehydrated job runner behavior' do
     stored = sandbox.csr(cn: 'stored.example.com')
     sandbox.write_existing(dn: dn, csr_pem: stored, crt_days_left: 60)
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls).to eq([])
+    expect(stdout).to include(
+      "#{tag} CSR rejected by key policy: RSA key with 2048 bits is not accepted (minimum: 3072)",
+    )
     expect(sandbox.file(dn, '.csr')).to eq(stored)
     status = status_for(sandbox, fqdn, dn)
     expect(status['error_message']).to eq('CSR rejected by key policy')
@@ -161,9 +201,10 @@ describe 'dehydrated job runner behavior' do
     sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"], validation_hook: hook)
     sandbox.register_account
 
-    _stdout, _stderr, process = sandbox.run
+    stdout, _stderr, process = sandbox.run(env: info_env)
 
     expect(process.exitstatus).to eq(0)
+    expect(stdout).to include("#{tag} requesting certificate: new CSR, certificate missing, CA chain missing")
     expect(File.readlines(arguments, chomp: true)).to eq([dn, dn, "www.#{dn}"])
     status = status_for(sandbox, fqdn, dn)
     expect(status['error_message']).to eq('CRT/CA uptodate')
@@ -172,14 +213,15 @@ describe 'dehydrated job runner behavior' do
 
   it 'reports a failing domain validation hook' do
     hook = File.join(sandbox.root, 'validate.sh')
-    File.write(hook, "#!/bin/sh\nexit 3\n")
+    File.write(hook, "#!/bin/sh\nprintf 'hook exploded\\n' >&2\nexit 3\n")
     File.chmod(0o755, hook)
     sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, validation_hook: hook)
     sandbox.register_account
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).to be_empty
+    expect(stdout).to include("#{tag} domain validation hook failed (exit 3): hook exploded")
     expect(sandbox.file(dn, '.crt')).to be_nil
     status = status_for(sandbox, fqdn, dn)
     expect(status['error_message']).to eq('Domain validation hook failed')
@@ -187,17 +229,16 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 'reports a missing dehydrated hook' do
-    sandbox.add_request(
-      fqdn: fqdn,
-      dn: dn,
-      csr_pem: csr_pem,
-      hook: File.join(sandbox.root, 'hooks', 'missing-hook.sh'),
-    )
+    missing_hook = File.join(sandbox.root, 'hooks', 'missing-hook.sh')
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, hook: missing_hook)
     sandbox.register_account
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).to be_empty
+    expect(stdout).to include(
+      "#{tag} dehydrated hook #{missing_hook} does not exist or is not executable",
+    )
     status = status_for(sandbox, fqdn, dn)
     expect(status['error_message']).to eq('Configured Dehydrated hook does not exist or is not executable')
     expect(status['statuscode']).to eq(255)
@@ -208,13 +249,40 @@ describe 'dehydrated job runner behavior' do
     sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
     sandbox.register_account
 
-    sandbox.run
+    stdout, _stderr, = sandbox.run(env: info_env)
 
+    expect(stdout).to include("#{tag} signing failed (exit 255): # -- CA certificate missing? --")
     expect(sandbox.file(dn, '.crt')).to be_nil
     status = status_for(sandbox, fqdn, dn)
     expect(status['error_message']).to eq('CSR signing failed')
     expect(status['statuscode']).to eq(255)
     expect(status['stdout']).to include('CA certificate missing?')
+  end
+
+  it 'logs an unreadable certificate' do
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.register_account
+    base = sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 60)
+    File.write(File.join(base, "#{dn}.crt"), 'garbage')
+    File.write(File.join(base, "#{dn}_ca.pem"), 'garbage')
+
+    stdout, _stderr, process = sandbox.run(env: info_env)
+
+    expect(process.exitstatus).to eq(0)
+    expect(stdout).to include("#{tag} requesting certificate: certificate unreadable, CA chain unreadable")
+    expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
+  end
+
+  it 'never logs environment values' do
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, env: { 'CF_API_TOKEN' => 'SUPERSECRET' })
+    sandbox.register_account
+
+    stdout, stderr, = sandbox.run('--debug')
+
+    expect(stdout).not_to include('SUPERSECRET')
+    expect(stderr).not_to include('SUPERSECRET')
+    expect(stdout).to include('CF_API_TOKEN')
+    expect(stdout).to include("#{tag} checking request (base filename #{dn})")
   end
 
   it 'processes all requests even if one fails' do
@@ -223,9 +291,11 @@ describe 'dehydrated job runner behavior' do
     sandbox.add_request(fqdn: fqdn, dn: other_dn, csr_pem: csr_pem)
     sandbox.register_account
 
-    _stdout, _stderr, process = sandbox.run
+    stdout, _stderr, process = sandbox.run(env: info_env)
 
     expect(process.exitstatus).to eq(0)
+    expect(stdout).to include("#{tag} CSR rejected by key policy: RSA key with 2048 bits")
+    expect(stdout).to include("[#{fqdn}/#{other_dn}] requesting certificate: new CSR")
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(255)
     expect(status_for(sandbox, fqdn, other_dn)['statuscode']).to eq(0)
     expect(sandbox.file(other_dn, '.crt')).not_to be_nil
