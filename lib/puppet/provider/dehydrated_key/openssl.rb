@@ -5,6 +5,7 @@
 
 require 'pathname'
 require 'openssl'
+require 'fileutils'
 
 Puppet::Type.type(:dehydrated_key).provide(:openssl) do
   desc 'Manages private keys for dehydrated with OpenSSL'
@@ -62,41 +63,90 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
     end
   end
 
+  # Path of the staged replacement for a weak key. The CSR is generated
+  # from it, and it replaces the current key once the certificate issued
+  # for it has been deployed, so the key in use always matches the
+  # deployed certificate.
+  def self.next_path(path)
+    "#{path}.next"
+  end
+
+  # Returns the key at path, or nil if it is missing, empty or unreadable.
+  def self.read_key(path, password)
+    return nil unless File.exist?(path)
+
+    content = File.read(path)
+    return nil if content.empty?
+    return nil if content.include?('ENCRYPTED') && !password
+
+    OpenSSL::PKey.read(content, password)
+  rescue OpenSSL::PKey::PKeyError # wrong password or broken key
+    nil
+  end
+
+  def self.certificate_matches?(certificate_path, key)
+    return false unless certificate_path && File.exist?(certificate_path)
+
+    OpenSSL::X509::Certificate.new(File.read(certificate_path)).check_private_key(key)
+  rescue OpenSSL::X509::CertificateError
+    false
+  end
+
+  # Write the key readable for the owner only, File[$key] fixes owner/mode.
+  def self.write_key(path, pem)
+    File.open(path, File::WRONLY | File::CREAT | File::TRUNC, 0o600) { |f| f.write(pem) }
+    File.chmod(0o600, path)
+  end
+
+  def next_path
+    self.class.next_path(resource[:path])
+  end
+
   def exists?
-    return false unless Pathname.new(resource[:path]).exist?
+    @action = nil
+    staged = self.class.read_key(next_path, resource[:password])
 
-    key = File.read(resource[:path])
-    return false if key.empty?
-    return false if key.include?('ENCRYPTED') && !resource[:password]
-
-    begin
-      key = OpenSSL::PKey.read(key, resource[:password])
-    rescue OpenSSL::PKey::PKeyError # wrong password or buggy key
+    if staged && self.class.certificate_matches?(resource[:certificate], staged)
+      @action = :promote
       return false
     end
-    return false unless key
+
+    key = self.class.read_key(resource[:path], resource[:password])
+    unless key
+      @action = :create
+      return false
+    end
 
     reason = self.class.weak_key_reason(key)
-    if reason
-      @rotation_algorithm = self.class.rotation_algorithm(resource, key)
-      Puppet.warning(
-        "#{resource[:path]}: existing #{reason} is not accepted anymore, " \
-        "rotating the key to #{self.class.describe_algorithm(resource, @rotation_algorithm)}. " \
-        'Services will use the new key once the new certificate has been issued.',
-      )
-      return false
-    end
+    return true unless reason
+    # waiting for the certificate of the staged key
+    return true if staged && !self.class.weak_key_reason(staged)
 
-    true
+    @action = :stage
+    @rotation_algorithm = self.class.rotation_algorithm(resource, key)
+    Puppet.warning(
+      "#{resource[:path]}: existing #{reason} is not accepted anymore, " \
+      "staging a new #{self.class.describe_algorithm(resource, @rotation_algorithm)} key in #{next_path}. " \
+      'It replaces the current key together with the certificate issued for it.',
+    )
+    false
   end
 
   def create
-    key = self.class.generate_key(resource, @rotation_algorithm || resource[:algorithm])
-    pem = self.class.to_pem(resource, key)
-    File.write(resource[:path], pem)
+    case @action
+    when :promote
+      File.rename(next_path, resource[:path])
+      Puppet.notice("#{resource[:path]}: replaced by the staged key, its certificate has been deployed")
+    when :stage
+      key = self.class.generate_key(resource, @rotation_algorithm)
+      self.class.write_key(next_path, self.class.to_pem(resource, key))
+    else
+      key = self.class.generate_key(resource)
+      self.class.write_key(resource[:path], self.class.to_pem(resource, key))
+    end
   end
 
   def destroy
-    Pathname.new(resource[:path]).delete
+    [resource[:path], next_path].each { |path| FileUtils.rm_f(path) }
   end
 end

@@ -140,26 +140,22 @@ With the yaml snippet above you'd request the following certificates:
     and **third_domain.san.example.com** as subject alternative names.
 
 ### Service Notification (Restart/Reload)
-When a certificate is initially created or renewed, you usually want to restart or reload the service using it (like Nginx, Apache, etc.).
-To do this, you can safely `subscribe` to the `Dehydrated::Certificate[$dn]` resource or have the certificate resource `notify` your service.
+When a certificate is initially created or renewed, you usually want to restart or reload the service using it (like Nginx, Apache, HAProxy, etc.).
+Subscribe the service to `Dehydrated::Certificate::Deploy[$dn]`. It is declared for every certificate, also before the
+first certificate has been issued, and only sends refresh events when the deployed certificate, key, chain or pfx files change.
 
-**Example using `subscribe` in a Service:**
 ```puppet
-service { 'nginx':
+service { 'haproxy':
     ensure    => running,
     enable    => true,
-    subscribe => Dehydrated::Certificate['my-https-host.example.com'],
+    subscribe => Dehydrated::Certificate::Deploy['my-https-host.example.com'],
 }
 ```
 
-**Example using `notify` from the Certificate:**
-```puppet
-::dehydrated::certificate { 'my-https-host.example.com':
-    notify => Service['apache2'],
-}
-```
-
-Since the actual certificate files are contained within the `dehydrated::certificate` defined type, any changes to the underlying files (such as a renewal) will automatically bubble up and trigger the refresh event for your service.
+Subscribing to `Dehydrated::Certificate[$dn]` (or using `notify` on it) still works, but it also sends refresh events
+when only the CSR or a staged key changes (for example after changing the subject alternative names), so your service
+gets reloaded although no new certificate is available yet. The deployed files are consistent in that case, so the reload
+is harmless, but unnecessary.
 
 ### Monitoring & debugging
  -  usual Puppet debugging rules apply >:-)
@@ -186,8 +182,11 @@ ECDSA P-256 as part of its post-quantum migration.
 * Existing keys on agents that violate the policy are rotated automatically
   (a warning is logged). Weak EC keys always become `secp384r1` keys, never
   RSA keys, even with the default `rsa` algorithm. Weak RSA keys use the
-  configured `algorithm` and `key_size`. Until the new certificate has been issued and
-  transferred back, the deployed key does not match the deployed certificate.
+  configured `algorithm` and `key_size`.
+* The rotation is staged: the new key is written to `<key>.next` and the CSR is
+  created from it, while services keep using the current key and certificate.
+  Once the certificate issued for the new key has been transferred back, key,
+  certificate, chain and pfx files are replaced in the same Puppet run.
 * The dehydrated host refuses to sign CSRs with such keys; the request shows
   up as failed in the monitoring status file.
 

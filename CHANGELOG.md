@@ -19,9 +19,18 @@ enforces that for all certificates managed by this module:
   `secp384r1`, logging a warning. Weak EC keys are always replaced by
   `secp384r1` keys, never by RSA keys (even though `rsa` is the default
   algorithm); weak RSA keys use the configured algorithm and `key_size`.
-  The CSR is regenerated and a new certificate
-  is requested automatically. Until it is issued and transferred, the deployed
-  key and certificate do not match; plan the upgrade accordingly.
+  The rotation is staged: the new key is written to `<key>.next`, the CSR is
+  created from it and a new certificate is requested, while services keep
+  using the current key and certificate. Once the new certificate has been
+  transferred, key, certificate, chain and pfx files are replaced in the same
+  Puppet run.
+- `Dehydrated::Certificate::Deploy[$dn]` is now declared for every
+  certificate, also before the first certificate has been issued, and is the
+  recommended refresh target for services: it only sends refresh events when
+  the deployed files change. `Dehydrated::Certificate[$dn]` also refreshes on
+  CSR or staged key changes.
+- New keys are created with mode 0600 before their file permissions are
+  managed.
 - The dehydrated host refuses to sign CSRs with RSA keys < 3072 bits, P-256 or
   other EC curves, or unsupported key types. Rejected requests are reported as
   `CRITICAL` in the monitoring status file.

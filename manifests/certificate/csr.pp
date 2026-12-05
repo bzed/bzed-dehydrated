@@ -101,12 +101,14 @@ define dehydrated::certificate::csr (
 
   if ($ensure == 'present') {
     dehydrated_key { $key :
-      ensure    => $ensure,
-      algorithm => $algorithm,
-      password  => $key_password,
-      size      => $size,
-      require   => File[$key_dir],
-      before    => File[$key],
+      ensure      => $ensure,
+      algorithm   => $algorithm,
+      password    => $key_password,
+      size        => $size,
+      # a staged replacement key is promoted once this certificate matches it
+      certificate => $crt,
+      require     => File[$key_dir],
+      before      => File[$key],
     }
     dehydrated_fingerprint { $fingerprint :
       ensure      => $ensure,

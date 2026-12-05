@@ -29,6 +29,27 @@ describe Puppet::Type.type(:dehydrated_csr).provider(:openssl) do
     end
   end
 
+  context 'with a staged replacement key (<key>.next)' do
+    let(:next_key) { OpenSSL::PKey::EC.generate('secp384r1') }
+
+    before do
+      write_key(OpenSSL::PKey::RSA.new(2048))
+      provider.create
+      File.write("#{key_path}.next", next_key.to_pem)
+    end
+
+    it 'does not accept a CSR of the current key' do
+      expect(provider.exists?).to be false
+    end
+
+    it 'creates the CSR from the staged key' do
+      provider.create
+      request = OpenSSL::X509::Request.new(File.read(csr_path))
+      expect(request.verify(next_key)).to be true
+      expect(provider.exists?).to be true
+    end
+  end
+
   # After a key rotation the key type can change (e.g. P-256 -> RSA), and
   # OpenSSL raises "wrong public key type" when verifying the old CSR.
   {
