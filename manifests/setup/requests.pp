@@ -32,7 +32,17 @@ class dehydrated::setup::requests {
     ]
     | EOF
 
-  $request_data = puppetdb_query($request_query)
+  # skip (instead of failing the whole catalog) requests for CAs we don't know,
+  # e.g. the removed ACMEv1 CAs.
+  $request_data = puppetdb_query($request_query).filter |$_request| {
+    $_ca = $_request['parameters.config']['letsencrypt_ca']
+    if $_ca in $dehydrated::letsencrypt_cas {
+      true
+    } else {
+      warning("dehydrated: ignoring request ${_request['title']} from ${_request['certname']}: unknown letsencrypt_ca '${_ca}'")
+      false
+    }
+  }
   $request_config_list = $request_data.map |$_request| {
     $request_fqdn = $_request['parameters.request_fqdn']
     $dn = $_request['parameters.dn']

@@ -67,7 +67,8 @@
 #   non-supported CA, you need to configure it in $dehydrated::letsencrypt_cas
 #   on your $dehydrated_host.
 #   Normally, the following CAs are pre-configured:
-#   staging, production, v2-staging, v2-production
+#   v2-staging, v2-production. The ACMEv1 CAs staging and production
+#   were shut down by Let's Encrypt and are not supported anymore.
 #   Defaults to $dehydrated::letsencrypt_ca, which points to v2-production.
 # @param dehydrated_domain_validation_hook
 #   Name of the hook script to run before dehydrated is actually executed. Used
@@ -100,6 +101,12 @@ define dehydrated::certificate (
 ) {
   if ! defined(Class['dehydrated']) {
     fail('You must include the dehydrated base class first.')
+  }
+
+  if $letsencrypt_ca in ['production', 'staging'] {
+    fail(
+      "letsencrypt_ca '${letsencrypt_ca}' was the Let's Encrypt ACMEv1 API, which has been shut down. Use 'v2-production' or 'v2-staging'."
+    )
   }
 
   require dehydrated::setup

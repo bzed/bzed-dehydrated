@@ -86,14 +86,6 @@ class dehydrated::params {
   # letsencrypt settings
   $letsencrypt_ca = 'v2-production'
   $letsencrypt_cas = {
-    'production' => {
-      'url'  => 'https://acme-v01.api.letsencrypt.org/directory',
-      'hash' => 'aHR0cHM6Ly9hY21lLXYwMS5hcGkubGV0c2VuY3J5cHQub3JnL2RpcmVjdG9yeQo',
-    },
-    'staging'    => {
-      'url'  => 'https://acme-staging.api.letsencrypt.org/directory',
-      'hash' => 'aHR0cHM6Ly9hY21lLXN0YWdpbmcuYXBpLmxldHNlbmNyeXB0Lm9yZy9kaXJlY3RvcnkK',
-    },
     'v2-production' => {
       'url'  => 'https://acme-v02.api.letsencrypt.org/directory',
       'hash' => 'aHR0cHM6Ly9hY21lLXYwMi5hcGkubGV0c2VuY3J5cHQub3JnL2RpcmVjdG9yeQo',

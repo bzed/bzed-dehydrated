@@ -67,6 +67,14 @@ describe 'dehydrated::certificate' do
         it { is_expected.to compile.and_raise_error(%r{algorithm}) }
       end
 
+      %w[production staging].each do |acmev1_ca|
+        context "with removed ACMEv1 CA #{acmev1_ca}" do
+          let(:params) { { 'letsencrypt_ca' => acmev1_ca } }
+
+          it { is_expected.to compile.and_raise_error(%r{ACMEv1}) }
+        end
+      end
+
       context 'with RSA key_size below 3072' do
         let(:params) { { 'key_size' => 2048 } }
 
