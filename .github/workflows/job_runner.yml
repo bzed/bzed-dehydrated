@@ -19,16 +19,23 @@ jobs:
   runner-specs:
     name: Runner specs (openvox${{ matrix.openvox }} / ${{ matrix.os }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     container: debian:${{ matrix.codename }}
     strategy:
       fail-fast: false
       matrix:
-        openvox: [8, 9]
-        os: [debian12, debian13]
         include:
-          - os: debian12
+          - openvox: 8
+            os: debian12
             codename: bookworm
-          - os: debian13
+          - openvox: 8
+            os: debian13
+            codename: trixie
+          - openvox: 9
+            os: debian12
+            codename: bookworm
+          - openvox: 9
+            os: debian13
             codename: trixie
     env:
       BUNDLE_WITHOUT: development:system_tests:release
