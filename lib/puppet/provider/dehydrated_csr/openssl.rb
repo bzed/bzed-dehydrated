@@ -72,7 +72,12 @@ Puppet::Type.type(:dehydrated_csr).provide(:openssl) do
       priv = private_key(resource)
       return false unless priv
 
-      request.verify(priv)
+      begin
+        request.verify(priv)
+      rescue OpenSSL::X509::RequestError
+        # raised if the key type changed, e.g. after rotating a P-256 key to RSA
+        false
+      end
     else
       false
     end
