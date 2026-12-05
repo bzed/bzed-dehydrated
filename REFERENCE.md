@@ -383,10 +383,11 @@ Default value: `'info'`
 Data type: `Stdlib::Absolutepath`
 
 Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-Ruby interpreter used to run the dehydrated job runner.
-Defaults to '/opt/puppetlabs/puppet/bin/ruby'.
+Ruby interpreter used to run the dehydrated job runner. Defaults to
+'/opt/puppetlabs/puppet/bin/ruby' when the agent runs from a
+puppetlabs/openvox installation, '/usr/bin/ruby' otherwise.
 
-Default value: `'/opt/puppetlabs/puppet/bin/ruby'`
+Default value: `$dehydrated::params::job_runner_ruby`
 
 ##### <a name="-dehydrated--dehydrated_domain_validation_hook"></a>`dehydrated_domain_validation_hook`
 

@@ -83,6 +83,14 @@ class dehydrated::params {
   $configfile = join([$configdir, 'config.json'], $path_seperator)
   $domainfile = join([$configdir, 'domains.json'], $path_seperator)
 
+  # The job runner needs the ruby the agent itself runs on, which is only
+  # available in a puppetlabs/openvox installation.
+  if ($puppet_vardir =~ /puppetlabs/) {
+    $job_runner_ruby = '/opt/puppetlabs/puppet/bin/ruby'
+  } else {
+    $job_runner_ruby = '/usr/bin/ruby'
+  }
+
   # letsencrypt settings
   $letsencrypt_ca = 'v2-production'
   $letsencrypt_cas = {

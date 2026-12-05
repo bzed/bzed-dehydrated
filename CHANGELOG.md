@@ -60,10 +60,11 @@ enforces that for all certificates managed by this module:
   `dehydrated::job_runner_log_level` parameter (`debug`, `info`, `warning`,
   `error`; default `info`) sets the level, and the systemd unit logs under
   `SyslogIdentifier=dehydrated-job-runner`.
-- New `dehydrated::job_runner_ruby` parameter (default
-  `/opt/puppetlabs/puppet/bin/ruby`): the systemd unit now runs the job runner
-  with that interpreter instead of relying on the `#!/usr/bin/env ruby` shebang
-  resolving `ruby` through the unit's `PATH`.
+- New `dehydrated::job_runner_ruby` parameter: the systemd unit now runs the
+  job runner with that interpreter instead of relying on the
+  `#!/usr/bin/env ruby` shebang resolving `ruby` through the unit's `PATH`. It
+  defaults to `/opt/puppetlabs/puppet/bin/ruby` when the agent runs from a
+  puppetlabs/openvox installation and to `/usr/bin/ruby` otherwise.
 
 ## [2.0.3](https://github.com/bzed/bzed-dehydrated/tree/2.0.3) (2025-10-15)
 

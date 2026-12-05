@@ -61,6 +61,26 @@ describe 'dehydrated::setup::dehydrated_host' do
         }
       end
 
+      context 'with a puppetlabs puppet installation' do
+        let(:facts) { os_facts.merge(puppet_vardir: '/opt/puppetlabs/puppet/cache') }
+
+        it {
+          is_expected.to contain_systemd__timer('dehydrated_host_script.timer').with(
+            'service_content' => %r{\nExecStart=/opt/puppetlabs/puppet/bin/ruby /opt/dehydrated/dehydrated_job_runner\.rb },
+          )
+        }
+      end
+
+      context 'with a system puppet installation' do
+        let(:facts) { os_facts.merge(puppet_vardir: '/var/lib/puppet') }
+
+        it {
+          is_expected.to contain_systemd__timer('dehydrated_host_script.timer').with(
+            'service_content' => %r{\nExecStart=/usr/bin/ruby /opt/dehydrated/dehydrated_job_runner\.rb },
+          )
+        }
+      end
+
       context 'with a custom job runner ruby' do
         let(:pre_condition) do
           <<~PUPPET

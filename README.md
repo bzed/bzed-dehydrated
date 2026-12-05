@@ -188,8 +188,9 @@ is harmless, but unnecessary.
           job_runner_log_level => 'debug',
         }
 
-    The unit runs the job runner with `/opt/puppetlabs/puppet/bin/ruby`; set `job_runner_ruby`
-    if you want a different interpreter.
+    The unit runs the job runner with the ruby of the agent installation
+    (`/opt/puppetlabs/puppet/bin/ruby` under puppetlabs/openvox, `/usr/bin/ruby` otherwise);
+    set `job_runner_ruby` if you want a different interpreter.
  -  monitoring the timer results is possible by using check\_statusfile. On Debian and derivates
     this is available in the _nagios-plugins-contrib_ package. Or find the source here: [check_statusfile](https://github.com/bzed/pkg-nagios-plugins-contrib/blob/master/dsa/checks/dsa-check-statusfile)
 
