@@ -43,7 +43,8 @@
 # @param key_size
 #   Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
 #   Must be >= 3072. Existing keys below 3072 bits or using P-256 are
-#   rotated automatically.
+#   rotated automatically: weak EC keys always become secp384r1 keys,
+#   weak RSA keys use the configured algorithm and key_size.
 # @param dh_param_size
 #   Size of the DH params we should generate. Defaults to
 #   $dehydrated::dh_param_size, which defaults to 2048. You can specify a

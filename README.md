@@ -184,7 +184,9 @@ ECDSA P-256 as part of its post-quantum migration.
 * Configuring `algorithm => 'prime256v1'` or a `key_size` below 3072 fails
   catalog compilation.
 * Existing keys on agents that violate the policy are rotated automatically
-  (a warning is logged). Until the new certificate has been issued and
+  (a warning is logged). Weak EC keys always become `secp384r1` keys, never
+  RSA keys, even with the default `rsa` algorithm. Weak RSA keys use the
+  configured `algorithm` and `key_size`. Until the new certificate has been issued and
   transferred back, the deployed key does not match the deployed certificate.
 * The dehydrated host refuses to sign CSRs with such keys; the request shows
   up as failed in the monitoring status file.

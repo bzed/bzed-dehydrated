@@ -31,13 +31,25 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
     end
   end
 
-  def self.generate_key(resource)
-    if resource[:algorithm] == :rsa
+  # Algorithm used to replace a weak key: EC keys always stay EC (P-384),
+  # we never rotate them to RSA just because rsa is the default algorithm.
+  # Other keys use the configured algorithm.
+  def self.rotation_algorithm(resource, old_key)
+    old_key.is_a?(OpenSSL::PKey::EC) ? :secp384r1 : resource[:algorithm]
+  end
+
+  def self.describe_algorithm(resource, algorithm)
+    algorithm == :rsa ? "rsa #{resource[:size]}" : algorithm.to_s
+  end
+
+  def self.generate_key(resource, algorithm = resource[:algorithm])
+    case algorithm
+    when :rsa
       OpenSSL::PKey::RSA.new(resource[:size])
-    elsif resource[:algorithm] == :secp384r1
-      OpenSSL::PKey::EC.generate(resource[:algorithm].to_s)
+    when :secp384r1
+      OpenSSL::PKey::EC.generate(algorithm.to_s)
     else
-      raise Puppet::Error, "Don't know how to handle #{resource[:algorithm]} keys."
+      raise Puppet::Error, "Don't know how to handle #{algorithm} keys."
     end
   end
 
@@ -66,8 +78,10 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
 
     reason = self.class.weak_key_reason(key)
     if reason
+      @rotation_algorithm = self.class.rotation_algorithm(resource, key)
       Puppet.warning(
-        "#{resource[:path]}: existing #{reason} is not accepted anymore, rotating the key. " \
+        "#{resource[:path]}: existing #{reason} is not accepted anymore, " \
+        "rotating the key to #{self.class.describe_algorithm(resource, @rotation_algorithm)}. " \
         'Services will use the new key once the new certificate has been issued.'
       )
       return false
@@ -77,7 +91,7 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
   end
 
   def create
-    key = self.class.generate_key(resource)
+    key = self.class.generate_key(resource, @rotation_algorithm || resource[:algorithm])
     pem = self.class.to_pem(resource, key)
     File.write(resource[:path], pem)
   end
