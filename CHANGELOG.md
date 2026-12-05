@@ -54,9 +54,10 @@ enforces that for all certificates managed by this module:
   Linux 8/9, SLES 15, Windows Server 2016/2019/2022 and Windows 11.
 - PFX files (Windows) are not rebuilt while the certificate does not match the
   private key, instead of failing the run.
-- The dehydrated job runner logs to the journal with proper priorities: debug,
-  info, warnings for renewal decisions that need attention and errors for
-  failures, plus a summary line at the end of every run. The new
+- The dehydrated job runner logs to the journal with proper priorities: debug
+  for the commands it runs, info for renewal decisions, warning for the run
+  summary when requests failed and error for failures. Every run ends with a
+  summary line. The new
   `dehydrated::job_runner_log_level` parameter (`debug`, `info`, `warning`,
   `error`; default `info`) sets the level, and the systemd unit logs under
   `SyslogIdentifier=dehydrated-job-runner`.
