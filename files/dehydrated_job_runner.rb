@@ -448,7 +448,7 @@ def handle_request(fqdn, dn, config, run_stats = nil)
         "#{tag} certificate issued, serial #{issued.serial.to_s(16)}, " \
         "valid until #{issued.not_after.utc.strftime('%Y-%m-%d')}",
       )
-    rescue OpenSSL::X509::CertificateError
+    rescue StandardError
       # reporting must not turn a successful signing into a failed run
       log.info("#{tag} certificate issued")
     end
