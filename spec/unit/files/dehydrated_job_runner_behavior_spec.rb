@@ -17,6 +17,9 @@ describe 'dehydrated job runner behavior' do
   # The runner logs at info unless told otherwise; JOURNAL_STREAM is stripped
   # by the sandbox so the readable "TIMESTAMP LEVEL message" format is used.
   let(:info_env) { { 'DEHYDRATED_LOG_LEVEL' => 'info' } }
+  # The systemd unit sets no locale, so the runner sees a US-ASCII default
+  # external encoding while hooks and dehydrated may print UTF-8.
+  let(:no_locale_env) { { 'LANG' => nil, 'LC_ALL' => nil, 'LC_CTYPE' => nil } }
 
   after { sandbox.cleanup }
 
@@ -249,6 +252,42 @@ describe 'dehydrated job runner behavior' do
     status = status_for(sandbox, fqdn, dn)
     expect(status['error_message']).to eq('Domain validation hook failed')
     expect(status['statuscode']).to eq(3)
+  end
+
+  it 'logs non-ASCII hook output without a locale' do
+    hook = File.join(sandbox.root, 'validate.sh')
+    File.write(hook, "#!/bin/sh\nprintf 'Validierung fehlgeschlagen: ä\\n'\nexit 0\n")
+    File.chmod(0o755, hook)
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, validation_hook: hook)
+    sandbox.register_account
+
+    stdout, _stderr, process = sandbox.run('--debug', env: no_locale_env)
+
+    expect(process.exitstatus).to eq(0)
+    expect(stdout.b).to include('Validierung fehlgeschlagen: ä'.b)
+    expect(sandbox.status).to be_a(Hash)
+    status = status_for(sandbox, fqdn, dn)
+    expect(status['error_message']).to eq('CRT/CA uptodate')
+    expect(status['statuscode']).to eq(0)
+  end
+
+  it 'reports a failing hook with non-ASCII output without a locale' do
+    hook = File.join(sandbox.root, 'validate.sh')
+    File.write(hook, "#!/bin/sh\nprintf 'Validierung fehlgeschlagen: ä\\n' >&2\nexit 3\n")
+    File.chmod(0o755, hook)
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, validation_hook: hook)
+    sandbox.register_account
+
+    stdout, _stderr, process = sandbox.run(env: no_locale_env)
+
+    expect(process.exitstatus).to eq(0)
+    expect(stdout.b).to include(
+      "#{tag} domain validation hook failed (exit 3): Validierung fehlgeschlagen: ä".b,
+    )
+    status = status_for(sandbox, fqdn, dn)
+    expect(status['error_message']).to eq('Domain validation hook failed')
+    expect(status['statuscode']).to eq(3)
+    expect(status['stderr'].b).to include('ä'.b)
   end
 
   it 'reports a missing dehydrated hook' do

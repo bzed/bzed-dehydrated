@@ -37,6 +37,14 @@ def parse_log_level(value)
   LOG_LEVELS[value.to_s.downcase]
 end
 
+# Tool output is tagged with the locale's encoding. The systemd unit sets no
+# locale, so that is US-ASCII while the hook and dehydrated still print UTF-8.
+# Invalid bytes raise in every string operation, which would abort the run
+# before the status files are written.
+def utf8(str)
+  str.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+end
+
 def build_logger(io = $stdout, level: Logger::INFO, journald: ENV.key?('JOURNAL_STREAM'))
   # Unbuffered output so each line reaches the journal as soon as it is written.
   io.sync = true if io.respond_to?(:sync=)
@@ -44,7 +52,7 @@ def build_logger(io = $stdout, level: Logger::INFO, journald: ENV.key?('JOURNAL_
   logger = Logger.new(io)
   logger.level = level
   logger.formatter = proc do |severity, time, _progname, message|
-    text = message.to_s.sub(/\n+\z/, '')
+    text = utf8(message).sub(/\n+\z/, '')
     if journald
       prefix = "<#{JOURNALD_PRIORITIES.fetch(severity, 6)}>"
       "#{prefix}#{text.gsub("\n", "\n#{prefix}")}\n"
@@ -83,6 +91,8 @@ def run_domain_validation_hook(hook, dn, subject_alternative_names = [])
 
     stdout, stderr, status = Open3.capture3(*cmd)
     status = status.to_i >> 8
+    stdout = utf8(stdout)
+    stderr = utf8(stderr)
   else
     stdout = stderr = 'domain validation hook not found or not executable'
     status = 255
@@ -105,6 +115,8 @@ def run_dehydrated(dehydrated_config, command)
 
   log.debug("Running dehydrated: #{cmd_parts.join(' ')}")
   stdout, stderr, status = Open3.capture3(*cmd_parts)
+  stdout = utf8(stdout)
+  stderr = utf8(stderr)
   status_code = status.to_i >> 8
   log.debug("Dehydrated stdout: #{stdout}")
   log.debug("Dehydrated stderr: #{stderr}")
@@ -198,7 +210,7 @@ end
 # error message can usefully say about why it failed.
 def first_output_line(stdout, stderr)
   [stderr, stdout].each do |output|
-    line = output.to_s.lines.map(&:strip).reject(&:empty?).first
+    line = utf8(output).lines.map(&:strip).reject(&:empty?).first
     return line if line
   end
   'no output'

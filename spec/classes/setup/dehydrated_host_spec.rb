@@ -34,7 +34,7 @@ describe 'dehydrated::setup::dehydrated_host' do
           'active'          => true,
           'enable'          => true,
           'timer_content'   => %r{Unit=dehydrated_host_script\.service},
-          'service_content' => %r{User=dehydrated\nGroup=dehydrated\nSyslogIdentifier=dehydrated-job-runner\nEnvironment="PATH=/opt/puppetlabs/puppet/bin:.*"\nEnvironment="DEHYDRATED_LOG_LEVEL=info"\nExecStart=/opt/puppetlabs/puppet/bin/ruby /opt/dehydrated/dehydrated_job_runner\.rb /opt/dehydrated/config\.json},
+          'service_content' => %r{User=dehydrated\nGroup=dehydrated\nSyslogIdentifier=dehydrated-job-runner\nEnvironment="PATH=/opt/puppetlabs/puppet/bin:.*"\nEnvironment="DEHYDRATED_LOG_LEVEL=info"\nEnvironment="LANG=C\.UTF-8"\nExecStart=/opt/puppetlabs/puppet/bin/ruby /opt/dehydrated/dehydrated_job_runner\.rb /opt/dehydrated/config\.json},
         )
       }
 
