@@ -140,7 +140,7 @@ With the yaml snippet above you'd request the following certificates:
     and **third_domain.san.example.com** as subject alternative names.
 
 ### Service Notification (Restart/Reload)
-When a certificate is initially created or renewed, you usually want to restart or reload the service using it (like Nginx, Apache, etc.). 
+When a certificate is initially created or renewed, you usually want to restart or reload the service using it (like Nginx, Apache, etc.).
 To do this, you can safely `subscribe` to the `Dehydrated::Certificate[$dn]` resource or have the certificate resource `notify` your service.
 
 **Example using `subscribe` in a Service:**

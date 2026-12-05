@@ -18,8 +18,7 @@ Puppet::Type.newtype(:dehydrated_key) do
   end
 
   newparam(:algorithm) do
-    desc 'Algorithm to use for Key generation, supported: secp384r1, rsa. ' \
-         'prime256v1 (P-256) is not supported anymore.'
+    desc 'Algorithm to use for Key generation, supported: secp384r1, rsa. prime256v1 (P-256) is not supported anymore.'
     newvalues(:secp384r1, :rsa)
     defaultto :rsa
 

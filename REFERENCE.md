@@ -946,6 +946,7 @@ The following parameters are available in the `dehydrated_key` type.
 
 Valid values: `secp384r1`, `rsa`
 
+Algorithm to use for Key generation, supported: secp384r1, rsa. prime256v1 (P-256) is not supported anymore.
 
 Default value: `rsa`
 
