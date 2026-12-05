@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 
 require 'json'
+require 'logger'
 require 'open3'
 require 'uri'
 require 'openssl'
@@ -8,10 +9,68 @@ require 'net/http'
 require 'shellwords'
 require 'fileutils'
 
-def debug_log(message)
-  # rubocop:disable Style/GlobalVars
-  puts "DEBUG: #{message}" if $DEBUG_MODE
-  # rubocop:enable Style/GlobalVars
+# journald priority prefixes, keyed by the severity label the Logger formatter
+# receives. Every line of a message needs its own prefix, otherwise systemd
+# stores continuation lines with the default (info) priority.
+JOURNALD_PRIORITIES = {
+  'DEBUG' => 7,
+  'INFO' => 6,
+  'WARN' => 4,
+  'ERROR' => 3,
+}.freeze
+
+LOG_LEVELS = {
+  'debug' => Logger::DEBUG,
+  'info' => Logger::INFO,
+  'warn' => Logger::WARN,
+  'warning' => Logger::WARN,
+  'error' => Logger::ERROR,
+}.freeze
+
+module RunnerLog
+  class << self
+    attr_accessor :logger
+  end
+end
+
+def parse_log_level(value)
+  LOG_LEVELS[value.to_s.downcase]
+end
+
+def build_logger(io = $stdout, level: Logger::INFO, journald: ENV.key?('JOURNAL_STREAM'))
+  # Unbuffered output so each line reaches the journal as soon as it is written.
+  io.sync = true if io.respond_to?(:sync=)
+
+  logger = Logger.new(io)
+  logger.level = level
+  logger.formatter = proc do |severity, time, _progname, message|
+    text = message.to_s.sub(/\n+\z/, '')
+    if journald
+      prefix = "<#{JOURNALD_PRIORITIES.fetch(severity, 6)}>"
+      "#{prefix}#{text.gsub("\n", "\n#{prefix}")}\n"
+    else
+      "#{time.strftime('%Y-%m-%d %H:%M:%S')} #{severity} #{text}\n"
+    end
+  end
+  logger
+end
+
+def log
+  RunnerLog.logger ||= build_logger
+end
+
+# Removes --debug from argv (it wins over the environment) and installs the
+# logger. An unusable DEHYDRATED_LOG_LEVEL falls back to info with a warning.
+def configure_logging(argv, env = ENV)
+  debug = !argv.delete('--debug').nil?
+  configured = env['DEHYDRATED_LOG_LEVEL']
+  level = parse_log_level(configured)
+  RunnerLog.logger = build_logger(level: debug ? Logger::DEBUG : (level || Logger::INFO))
+
+  warning = "invalid DEHYDRATED_LOG_LEVEL #{configured.inspect}, using info"
+  log.warn(warning) if !debug && !configured.nil? && level.nil?
+
+  RunnerLog.logger
 end
 
 def run_domain_validation_hook(hook, dn, subject_alternative_names = [])
@@ -20,7 +79,7 @@ def run_domain_validation_hook(hook, dn, subject_alternative_names = [])
     # The hook script is responsible for its own argument parsing.
     # Pass domains as separate arguments for robustness.
     cmd = [hook, *domains]
-    debug_log("Running domain validation hook: #{cmd.join(' ')}")
+    log.debug("Running domain validation hook: #{cmd.join(' ')}")
 
     stdout, stderr, status = Open3.capture3(*cmd)
     status = status.to_i >> 8
@@ -28,9 +87,9 @@ def run_domain_validation_hook(hook, dn, subject_alternative_names = [])
     stdout = stderr = 'domain validation hook not found or not executable'
     status = 255
   end
-  debug_log("Hook stdout: #{stdout}")
-  debug_log("Hook stderr: #{stderr}")
-  debug_log("Hook status: #{status}")
+  log.debug("Hook stdout: #{stdout}")
+  log.debug("Hook stderr: #{stderr}")
+  log.debug("Hook status: #{status}")
   [stdout, stderr, status]
 end
 
@@ -44,12 +103,12 @@ def run_dehydrated(dehydrated_config, command)
   cmd_parts = [DEHYDRATED, '--config', dehydrated_config]
   cmd_parts.concat(Shellwords.split(command))
 
-  debug_log("Running dehydrated: #{cmd_parts.join(' ')}")
+  log.debug("Running dehydrated: #{cmd_parts.join(' ')}")
   stdout, stderr, status = Open3.capture3(*cmd_parts)
   status_code = status.to_i >> 8
-  debug_log("Dehydrated stdout: #{stdout}")
-  debug_log("Dehydrated stderr: #{stderr}")
-  debug_log("Dehydrated status: #{status_code}")
+  log.debug("Dehydrated stdout: #{stdout}")
+  log.debug("Dehydrated stderr: #{stderr}")
+  log.debug("Dehydrated status: #{status_code}")
 
   [stdout, stderr, status.to_i >> 8]
 end
@@ -173,7 +232,7 @@ end
 def with_environment(env)
   env ||= {}
   saved_env = env.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
-  debug_log("Setting environment variables: #{env.keys.inspect}")
+  log.debug("Setting environment variables: #{env.keys.inspect}")
   env.each { |key, value| ENV[key] = value.nil? ? nil : value.to_s }
   yield
 ensure
@@ -181,7 +240,7 @@ ensure
 end
 
 def handle_request(fqdn, dn, config)
-  debug_log("Handling request for fqdn: #{fqdn}, dn: #{dn}")
+  log.debug("Handling request for fqdn: #{fqdn}, dn: #{dn}")
 
   # set paths/filenames
   dehydrated_config = config['dehydrated_config']
@@ -198,7 +257,7 @@ def handle_request(fqdn, dn, config)
   dehydrated_domain_validation_hook_script = config['dehydrated_domain_validation_hook_script']
   dehydrated_hook_script = config['dehydrated_hook_script']
 
-  debug_log("Using dehydrated config: #{dehydrated_config}")
+  log.debug("Using dehydrated config: #{dehydrated_config}")
   new_dn_config = {
     'letsencrypt_ca_hash' => letsencrypt_ca_hash,
     'dn' => dn,
@@ -211,7 +270,7 @@ def handle_request(fqdn, dn, config)
                         new_dn_config
                       end
 
-  debug_log("Current DN config: #{current_dn_config.inspect}")
+  log.debug("Current DN config: #{current_dn_config.inspect}")
   # clean up OCSP files as they are not supported by letsencrypt anymore.
   ocsp_file = "#{crt_file}.ocsp"
   FileUtils.rm_f(ocsp_file)
@@ -231,7 +290,7 @@ def handle_request(fqdn, dn, config)
     end
   end
   if needs_registration
-    debug_log("Account registration needed for CA hash #{letsencrypt_ca_hash}")
+    log.debug("Account registration needed for CA hash #{letsencrypt_ca_hash}")
     stdout, stderr, status = register_account(dehydrated_config)
     return ['Account registration failed', stdout, stderr, status] if status.positive?
   end
@@ -251,12 +310,12 @@ def handle_request(fqdn, dn, config)
                    end
                   )
 
-  debug_log("Force update due to config change: #{force_update}")
+  log.debug("Force update due to config change: #{force_update}")
 
   # refuse CSRs with weak keys before touching anything on disk.
   policy_violation = csr_policy_violation(csr_content)
   if policy_violation
-    debug_log("CSR rejected: #{policy_violation}")
+    log.debug("CSR rejected: #{policy_violation}")
     return ['CSR rejected by key policy', '', policy_violation, 255]
   end
 
@@ -264,7 +323,7 @@ def handle_request(fqdn, dn, config)
   force_update ||= update_csr(csr_content, csr_file, crt_file, ca_file)
 
   if !cert_still_valid?(crt_file) || force_update || !cert_still_valid?(ca_file)
-    debug_log("Certificate requires update. cert_still_valid?(crt_file): #{cert_still_valid?(crt_file)}, force_update: #{force_update}, cert_still_valid?(ca_file): #{cert_still_valid?(ca_file)}")
+    log.debug("Certificate requires update. cert_still_valid?(crt_file): #{cert_still_valid?(crt_file)}, force_update: #{force_update}, cert_still_valid?(ca_file): #{cert_still_valid?(ca_file)}")
     if dehydrated_domain_validation_hook_script && !dehydrated_domain_validation_hook_script.empty?
       stdout, stderr, status = run_domain_validation_hook(
         dehydrated_domain_validation_hook_script,
@@ -303,7 +362,7 @@ def prepare_files(request_config)
   dehydrated_config = request_config['dehydrated_config']
   dehydrated_config_content = request_config['dehydrated_config_content']
 
-  debug_log("Preparing files in #{request_base_dir}")
+  log.debug("Preparing files in #{request_base_dir}")
   FileUtils.mkdir_p request_base_dir
   File.write(dehydrated_config, dehydrated_config_content)
 end
@@ -357,13 +416,11 @@ def write_status_file(requests_status, status_file, monitoring_status_file)
 end
 
 if __FILE__ == $PROGRAM_NAME
-  # rubocop:disable Style/GlobalVars
-  $DEBUG_MODE = ARGV.delete('--debug')
-  # rubocop:enable Style/GlobalVars
+  configure_logging(ARGV)
 
   raise ArgumentError, 'Need to specify config.json as argument' if ARGV.empty?
 
-  debug_log("Starting dehydrated job runner. ARGV: #{ARGV.inspect}")
+  log.debug("Starting dehydrated job runner. ARGV: #{ARGV.inspect}")
 
   dehydrated_host_config_file = ARGV[0]
   dehydrated_host_config = JSON.parse(File.read(dehydrated_host_config_file))
@@ -374,7 +431,7 @@ if __FILE__ == $PROGRAM_NAME
   dehydrated_status_file = dehydrated_host_config['dehydrated_status_file']
   dehydrated_monitoring_status_file = dehydrated_host_config['dehydrated_monitoring_status_file']
   DEHYDRATED = File.join(dehydrated_git_dir, 'dehydrated')
-  debug_log("DEHYDRATED script path: #{DEHYDRATED}")
+  log.debug("DEHYDRATED script path: #{DEHYDRATED}")
 
   request_status = run_config(dehydrated_requests_config)
   write_status_file(
@@ -382,7 +439,7 @@ if __FILE__ == $PROGRAM_NAME
     dehydrated_status_file,
     dehydrated_monitoring_status_file
   )
-  debug_log('Dehydrated job runner finished.')
+  log.debug('Dehydrated job runner finished.')
 end
 
 # rubocop:disable all
