@@ -1,0 +1,70 @@
+---
+name: Job Runner
+
+# yamllint disable-line rule:truthy
+on:
+  pull_request: {}
+  push:
+    branches:
+      - master
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  runner-specs:
+    name: Runner specs (openvox${{ matrix.openvox }} / ${{ matrix.os }})
+    runs-on: ubuntu-latest
+    container: debian:${{ matrix.codename }}
+    strategy:
+      fail-fast: false
+      matrix:
+        openvox: [8, 9]
+        os: [debian12, debian13]
+        include:
+          - os: debian12
+            codename: bookworm
+          - os: debian13
+            codename: trixie
+    env:
+      BUNDLE_WITHOUT: development:system_tests:release
+      JOB_RUNNER_RUBY: /opt/puppetlabs/puppet/bin/ruby
+      # Without a UTF-8 locale the facterdb data cannot be loaded and the
+      # specs fail in spec_helper before a single example runs.
+      LANG: C.UTF-8
+    steps:
+      # The debian images carry no git and no CA bundle yet, and actions/checkout
+      # runs inside the container.
+      - name: Install base packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git wget build-essential
+
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # files/dehydrated_job_runner.rb runs on the ruby shipped in the
+      # openvox-agent package, so that interpreter drives the bundle as well:
+      # the distro ruby on bookworm is 3.1 and the Gemfile needs >= 3.2
+      # (puppet_metadata ~> 6.4).
+      - name: Install openvox-agent
+        run: |
+          wget -O /tmp/openvox-release.deb \
+            "https://apt.voxpupuli.org/openvox${{ matrix.openvox }}-release-${{ matrix.os }}.deb"
+          dpkg -i /tmp/openvox-release.deb
+          apt-get update
+          apt-get install -y openvox-agent
+
+      - name: Install the bundle
+        run: /opt/puppetlabs/puppet/bin/bundle install
+
+      - name: Show the interpreter under test
+        run: /opt/puppetlabs/puppet/bin/ruby -v
+
+      - name: Run the job runner specs
+        run: /opt/puppetlabs/puppet/bin/bundle exec rspec spec/unit/files
