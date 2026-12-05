@@ -30,13 +30,13 @@ class JobRunnerSandbox
 
   # Appends one request exactly as manifests/setup/requests.pp would produce
   # it and returns the request_base_dir.
-  def add_request(fqdn:, dn:, csr_pem:, sans: [dn], env: {}, validation_hook: nil, hook: nil)
+  def add_request(fqdn:, domain:, csr_pem:, sans: [domain], env: {}, validation_hook: nil, hook: nil)
     request_fqdn_dir = File.join(requests_dir, fqdn)
-    request_base_dir = File.join(request_fqdn_dir, dn)
+    request_base_dir = File.join(request_fqdn_dir, domain)
 
-    @requests[[fqdn, dn]] = {
+    @requests[[fqdn, domain]] = {
       'subject_alternative_names' => sans,
-      'base_filename' => dn,
+      'base_filename' => domain,
       'crt_serial' => '',
       'request_fqdn_dir' => request_fqdn_dir,
       'request_base_dir' => request_base_dir,
@@ -46,9 +46,9 @@ class JobRunnerSandbox
       'dehydrated_domain_validation_hook_script' => validation_hook,
       'letsencrypt_ca_url' => 'https://acme.example.com/directory',
       'letsencrypt_ca_hash' => CA_HASH,
-      'dehydrated_config' => File.join(request_base_dir, "#{dn}.config"),
+      'dehydrated_config' => File.join(request_base_dir, "#{domain}.config"),
       'dehydrated_config_content' => "# fake dehydrated config\n",
-      'csr_file' => File.join(request_base_dir, "#{dn}.csr"),
+      'csr_file' => File.join(request_base_dir, "#{domain}.csr"),
       'csr_content' => csr_pem,
     }
 
@@ -57,23 +57,24 @@ class JobRunnerSandbox
     request_base_dir
   end
 
-  def csr(key = OpenSSL::PKey::RSA.new(3072), cn: 'test.example.com')
+  def csr(key = OpenSSL::PKey::RSA.new(3072), common_name: 'test.example.com')
     request = OpenSSL::X509::Request.new
-    request.subject = OpenSSL::X509::Name.parse("/CN=#{cn}")
+    request.subject = OpenSSL::X509::Name.parse("/CN=#{common_name}")
     request.public_key = key.is_a?(OpenSSL::PKey::EC) ? OpenSSL::PKey.read(key.public_to_der) : key.public_key
     request.sign(key, OpenSSL::Digest.new('SHA256'))
     request.to_pem
   end
 
   # Lays out the files a previous run would have left behind.
-  def write_existing(dn:, csr_pem:, crt_days_left:, ca_days_left: crt_days_left, config: nil)
-    base = request_base_dir_for(dn)
+  def write_existing(domain:, csr_pem:, crt_days_left:, ca_days_left: crt_days_left, config: nil)
+    base = request_base_dir_for(domain)
     FileUtils.mkdir_p(base)
 
-    File.write(File.join(base, "#{dn}.csr"), csr_pem)
-    File.write(File.join(base, "#{dn}.crt"), certificate(cn: dn, days_left: crt_days_left))
-    File.write(File.join(base, "#{dn}_ca.pem"), "#{certificate(cn: "#{dn} CA", days_left: ca_days_left)}\n")
-    File.write(File.join(base, "#{dn}.json"), JSON.generate(config || expected_dn_config(dn)))
+    File.write(File.join(base, "#{domain}.csr"), csr_pem)
+    File.write(File.join(base, "#{domain}.crt"), certificate(common_name: domain, days_left: crt_days_left))
+    File.write(File.join(base, "#{domain}_ca.pem"),
+               "#{certificate(common_name: "#{domain} CA", days_left: ca_days_left)}\n")
+    File.write(File.join(base, "#{domain}.json"), JSON.generate(config || expected_dn_config(domain)))
     base
   end
 
@@ -145,8 +146,8 @@ class JobRunnerSandbox
     File.read(monitoring_file)
   end
 
-  def file(dn, suffix)
-    path = File.join(request_base_dir_for(dn), "#{dn}#{suffix}")
+  def file(domain, suffix)
+    path = File.join(request_base_dir_for(domain), "#{domain}#{suffix}")
     File.exist?(path) ? File.read(path) : nil
   end
 
@@ -160,12 +161,12 @@ class JobRunnerSandbox
     ENV.fetch('JOB_RUNNER_RUBY', RbConfig.ruby)
   end
 
-  def certificate(cn:, days_left:)
+  def certificate(common_name:, days_left:)
     key = OpenSSL::PKey::EC.generate('secp384r1')
     cert = OpenSSL::X509::Certificate.new
     cert.version = 2
     cert.serial = 1
-    cert.subject = OpenSSL::X509::Name.parse("/CN=#{cn}")
+    cert.subject = OpenSSL::X509::Name.parse("/CN=#{common_name}")
     cert.issuer = cert.subject
     cert.public_key = OpenSSL::PKey.read(key.public_to_der)
     cert.not_before = Time.now - 60
@@ -179,23 +180,23 @@ class JobRunnerSandbox
     cert.to_pem
   end
 
-  def expected_dn_config(dn)
-    entry = request_entry(dn)
+  def expected_dn_config(domain)
+    entry = request_entry(domain)
     {
       'letsencrypt_ca_hash' => CA_HASH,
-      'dn' => dn,
+      'dn' => domain,
       'subject_alternative_names' => entry['subject_alternative_names'].sort.uniq,
     }
   end
 
-  def request_entry(dn)
+  def request_entry(domain)
     @requests.values.find do |entry|
-      entry['base_filename'] == dn
-    end || raise(ArgumentError, "no request added for #{dn}")
+      entry['base_filename'] == domain
+    end || raise(ArgumentError, "no request added for #{domain}")
   end
 
-  def request_base_dir_for(dn)
-    request_entry(dn)['request_base_dir']
+  def request_base_dir_for(domain)
+    request_entry(domain)['request_base_dir']
   end
 
   def write_requests_config

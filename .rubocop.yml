@@ -7,13 +7,3 @@ inherit_gem:
 
 RSpec/MultipleMemoizedHelpers:
   Max: 10
-
-# dn (distinguished name) and cn (common name) are the X.509 names this module
-# and its job runner use for certificate requests.
-Naming/MethodParameterName:
-  inherit_mode:
-    merge:
-      - AllowedNames
-  AllowedNames:
-    - cn
-    - dn

@@ -35,20 +35,20 @@ describe 'dehydrated job runner behavior' do
     time.strftime('%Y-%m-%d')
   end
 
-  def registration_call(base, dn)
-    "--config #{File.join(base, "#{dn}.config")} --accept-terms --register"
+  def registration_call(base, domain)
+    "--config #{File.join(base, "#{domain}.config")} --accept-terms --register"
   end
 
-  def sign_call(base, dn)
-    "--config #{File.join(base, "#{dn}.config")} --signcsr #{File.join(base, "#{dn}.csr")}"
+  def sign_call(base, domain)
+    "--config #{File.join(base, "#{domain}.config")} --signcsr #{File.join(base, "#{domain}.csr")}"
   end
 
-  def status_for(sandbox, fqdn, dn)
-    sandbox.status.fetch(fqdn).fetch(dn)
+  def status_for(sandbox, fqdn, domain)
+    sandbox.status.fetch(fqdn).fetch(domain)
   end
 
   it 'signs a new request' do
-    base = sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    base = sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
 
     stdout, _stderr, process = sandbox.run(env: info_env)
 
@@ -76,9 +76,9 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 'does nothing for an unchanged valid certificate' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
     sandbox.register_account
-    sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 60)
+    sandbox.write_existing(domain: dn, csr_pem: csr_pem, crt_days_left: 60)
     crt = sandbox.file(dn, '.crt')
     ca = sandbox.file(dn, '_ca.pem')
 
@@ -96,9 +96,9 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 're-signs when the CSR changed' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
     sandbox.register_account
-    sandbox.write_existing(dn: dn, csr_pem: sandbox.csr(cn: 'old.example.com'), crt_days_left: 60)
+    sandbox.write_existing(domain: dn, csr_pem: sandbox.csr(common_name: 'old.example.com'), crt_days_left: 60)
 
     stdout, _stderr, = sandbox.run(env: info_env)
 
@@ -109,9 +109,9 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 're-signs when the certificate expires within 30 days' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
     sandbox.register_account
-    sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 10)
+    sandbox.write_existing(domain: dn, csr_pem: csr_pem, crt_days_left: 10)
     expires_at = not_after(sandbox.file(dn, '.crt'))
 
     stdout, _stderr, = sandbox.run(env: info_env)
@@ -124,9 +124,9 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 're-signs when the CA chain expires within 30 days' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
     sandbox.register_account
-    sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 60, ca_days_left: 10)
+    sandbox.write_existing(domain: dn, csr_pem: csr_pem, crt_days_left: 60, ca_days_left: 10)
     ca_expires_at = OpenSSL::X509::Certificate.new(sandbox.file(dn, '_ca.pem')).not_after.getutc
 
     stdout, _stderr, = sandbox.run(env: info_env)
@@ -139,10 +139,10 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 're-signs when the SANs changed' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"])
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"])
     sandbox.register_account
     sandbox.write_existing(
-      dn: dn,
+      domain: dn,
       csr_pem: csr_pem,
       crt_days_left: 60,
       config: {
@@ -162,11 +162,11 @@ describe 'dehydrated job runner behavior' do
 
   it 'keeps the stored CSR when the configuration changed' do
     sandbox.fake_dehydrated(sign_exit: 1)
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"])
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"])
     sandbox.register_account
-    stored_csr = sandbox.csr(cn: 'stored.example.com')
+    stored_csr = sandbox.csr(common_name: 'stored.example.com')
     base = sandbox.write_existing(
-      dn: dn,
+      domain: dn,
       csr_pem: stored_csr,
       crt_days_left: 60,
       config: {
@@ -187,7 +187,7 @@ describe 'dehydrated job runner behavior' do
 
   it 'reports a failed account registration' do
     sandbox.fake_dehydrated(register_exit: 1)
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
 
     stdout, _stderr, = sandbox.run(env: info_env)
 
@@ -202,10 +202,10 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 'rejects weak CSRs without touching files' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: sandbox.csr(OpenSSL::PKey::RSA.new(2048)))
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: sandbox.csr(OpenSSL::PKey::RSA.new(2048)))
     sandbox.register_account
-    stored = sandbox.csr(cn: 'stored.example.com')
-    sandbox.write_existing(dn: dn, csr_pem: stored, crt_days_left: 60)
+    stored = sandbox.csr(common_name: 'stored.example.com')
+    sandbox.write_existing(domain: dn, csr_pem: stored, crt_days_left: 60)
 
     stdout, _stderr, = sandbox.run(env: info_env)
 
@@ -224,7 +224,7 @@ describe 'dehydrated job runner behavior' do
     hook = File.join(sandbox.root, 'validate.sh')
     File.write(hook, "#!/bin/sh\nfor argument in \"$@\"; do echo \"$argument\" >> '#{arguments}'\ndone\nexit 0\n")
     File.chmod(0o755, hook)
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"], validation_hook: hook)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"], validation_hook: hook)
     sandbox.register_account
 
     stdout, _stderr, process = sandbox.run(env: info_env)
@@ -241,7 +241,7 @@ describe 'dehydrated job runner behavior' do
     hook = File.join(sandbox.root, 'validate.sh')
     File.write(hook, "#!/bin/sh\nprintf 'hook exploded\\n' >&2\nexit 3\n")
     File.chmod(0o755, hook)
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, validation_hook: hook)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, validation_hook: hook)
     sandbox.register_account
 
     stdout, _stderr, = sandbox.run(env: info_env)
@@ -258,7 +258,7 @@ describe 'dehydrated job runner behavior' do
     hook = File.join(sandbox.root, 'validate.sh')
     File.write(hook, "#!/bin/sh\nprintf 'Validierung fehlgeschlagen: ä\\n'\nexit 0\n")
     File.chmod(0o755, hook)
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, validation_hook: hook)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, validation_hook: hook)
     sandbox.register_account
 
     stdout, _stderr, process = sandbox.run('--debug', env: no_locale_env)
@@ -275,7 +275,7 @@ describe 'dehydrated job runner behavior' do
     hook = File.join(sandbox.root, 'validate.sh')
     File.write(hook, "#!/bin/sh\nprintf 'Validierung fehlgeschlagen: ä\\n' >&2\nexit 3\n")
     File.chmod(0o755, hook)
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, validation_hook: hook)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, validation_hook: hook)
     sandbox.register_account
 
     stdout, _stderr, process = sandbox.run(env: no_locale_env)
@@ -292,7 +292,7 @@ describe 'dehydrated job runner behavior' do
 
   it 'reports a missing dehydrated hook' do
     missing_hook = File.join(sandbox.root, 'hooks', 'missing-hook.sh')
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, hook: missing_hook)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, hook: missing_hook)
     sandbox.register_account
 
     stdout, _stderr, = sandbox.run(env: info_env)
@@ -308,7 +308,7 @@ describe 'dehydrated job runner behavior' do
 
   it 'reports missing CA certificates in the dehydrated output' do
     sandbox.fake_dehydrated(sign_certs: 1)
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
     sandbox.register_account
 
     stdout, _stderr, = sandbox.run(env: info_env)
@@ -322,9 +322,9 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 'logs an unreadable certificate' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
     sandbox.register_account
-    base = sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 60)
+    base = sandbox.write_existing(domain: dn, csr_pem: csr_pem, crt_days_left: 60)
     File.write(File.join(base, "#{dn}.crt"), 'garbage')
     File.write(File.join(base, "#{dn}_ca.pem"), 'garbage')
 
@@ -336,7 +336,7 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 'never logs environment values' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, env: { 'CF_API_TOKEN' => 'SUPERSECRET' })
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, env: { 'CF_API_TOKEN' => 'SUPERSECRET' })
     sandbox.register_account
 
     stdout, stderr, = sandbox.run('--debug')
@@ -349,8 +349,8 @@ describe 'dehydrated job runner behavior' do
 
   it 'processes all requests even if one fails' do
     other_dn = 'other.example.com'
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: sandbox.csr(OpenSSL::PKey::RSA.new(2048)))
-    sandbox.add_request(fqdn: fqdn, dn: other_dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: sandbox.csr(OpenSSL::PKey::RSA.new(2048)))
+    sandbox.add_request(fqdn: fqdn, domain: other_dn, csr_pem: csr_pem)
     sandbox.register_account
 
     stdout, _stderr, process = sandbox.run(env: info_env)
@@ -367,8 +367,8 @@ describe 'dehydrated job runner behavior' do
 
   it 'logs a run summary' do
     other_dn = 'other.example.com'
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: sandbox.csr(OpenSSL::PKey::RSA.new(2048)))
-    sandbox.add_request(fqdn: fqdn, dn: other_dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: sandbox.csr(OpenSSL::PKey::RSA.new(2048)))
+    sandbox.add_request(fqdn: fqdn, domain: other_dn, csr_pem: csr_pem)
     sandbox.register_account
 
     stdout, _stderr, = sandbox.run(env: info_env)
@@ -379,7 +379,7 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 'logs the run summary at info level when nothing failed' do
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
     sandbox.register_account
 
     stdout, _stderr, = sandbox.run(env: info_env)
@@ -388,7 +388,7 @@ describe 'dehydrated job runner behavior' do
   end
 
   it 'logs unexpected exceptions with request context' do
-    base = sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    base = sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem)
     # a regular file where the request directory belongs makes FileUtils.mkdir_p
     # inside prepare_files raise Errno::EEXIST.
     FileUtils.mkdir_p(File.dirname(base))
