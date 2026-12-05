@@ -58,6 +58,12 @@ Puppet::Type.type(:dehydrated_pfx).provide(:openssl) do
 
     return false unless key
 
+    unless cert.check_private_key(key)
+      # Happens after a key rotation until the new certificate was issued.
+      Puppet.warning("#{resource[:path]}: certificate does not match private key (yet), not building pfx file.")
+      return false
+    end
+
     begin
       # The `macalg` parameter is not available in the OpenSSL Ruby version that is shipped with
       # puppet. Use the command line tool instead.

@@ -1,5 +1,31 @@
 # Change log
 
+## [3.0.0](https://github.com/bzed/bzed-dehydrated/tree/3.0.0) (unreleased)
+
+[Full Changelog](https://github.com/bzed/bzed-dehydrated/compare/2.0.3...3.0.0)
+
+**Breaking changes**: ECDSA P-256 and RSA keys below 3072 bits are not accepted anymore.
+
+Chrome announced that it will stop trusting
+CA keys using ECDSA P-256 as of March 15, 2027, and strongly encourages website
+operators to migrate their own server keys away from P-256 as well. This release
+enforces that for all certificates managed by this module:
+
+- `Dehydrated::Algorithm` no longer accepts `prime256v1`; supported are `rsa`
+  and `secp384r1`. Configuring `prime256v1` fails catalog compilation.
+- `key_size` (`dehydrated`, `dehydrated::certificate`) must be >= 3072
+  (the default stays 3072). Smaller values fail catalog compilation.
+- `dehydrated_key` rotates existing keys that are RSA < 3072 bits or not on
+  `secp384r1`, logging a warning. The CSR is regenerated and a new certificate
+  is requested automatically. Until it is issued and transferred, the deployed
+  key and certificate do not match; plan the upgrade accordingly.
+- The dehydrated host refuses to sign CSRs with RSA keys < 3072 bits, P-256 or
+  other EC curves, or unsupported key types. Rejected requests are reported as
+  `CRITICAL` in the monitoring status file.
+- Fix `dehydrated_csr` default `digest` (symbol was rejected by OpenSSL).
+- PFX files (Windows) are not rebuilt while the certificate does not match the
+  private key, instead of failing the run.
+
 ## [2.0.3](https://github.com/bzed/bzed-dehydrated/tree/2.0.3) (2025-10-15)
 
 [Full Changelog](https://github.com/bzed/bzed-dehydrated/compare/2.0.2...2.0.3)

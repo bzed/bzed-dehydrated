@@ -48,12 +48,30 @@ describe 'dehydrated::certificate::csr' do
       context 'with different algorithm' do
         let(:params) do
           super().merge({
-                          'algorithm' => 'prime256v1'
+                          'algorithm' => 'secp384r1'
                         })
         end
 
-        it { is_expected.to contain_dehydrated_key("#{base_dir}/private/test.example.com.key").with_algorithm('prime256v1') }
-        it { is_expected.to contain_dehydrated_csr("#{base_dir}/csr/test.example.com.csr").with_algorithm('prime256v1') }
+        it { is_expected.to contain_dehydrated_key("#{base_dir}/private/test.example.com.key").with_algorithm('secp384r1') }
+        it { is_expected.to contain_dehydrated_csr("#{base_dir}/csr/test.example.com.csr").with_algorithm('secp384r1') }
+      end
+
+      context 'with P-256 algorithm' do
+        let(:params) { super().merge({ 'algorithm' => 'prime256v1' }) }
+
+        it { is_expected.to compile.and_raise_error(%r{algorithm}) }
+      end
+
+      context 'with RSA key size below 3072' do
+        let(:params) { super().merge({ 'size' => 2048 }) }
+
+        it { is_expected.to compile.and_raise_error(%r{size}) }
+      end
+
+      context 'with RSA key size 4096' do
+        let(:params) { super().merge({ 'size' => 4096 }) }
+
+        it { is_expected.to contain_dehydrated_key("#{base_dir}/private/test.example.com.key").with_size(4096) }
       end
 
       context 'with custom filenames' do

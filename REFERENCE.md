@@ -46,7 +46,7 @@
 
 ### Data types
 
-* [`Dehydrated::Algorithm`](#Dehydrated--Algorithm): Algorithms supported by dehydrated/letsencrypt
+* [`Dehydrated::Algorithm`](#Dehydrated--Algorithm): Key algorithms supported by this module. prime256v1 (ECDSA P-256) is not accepted anymore, see CHANGELOG.md.
 * [`Dehydrated::CRT`](#Dehydrated--CRT): PEM Certificate
 * [`Dehydrated::CSR`](#Dehydrated--CSR): PEM CSR
 * [`Dehydrated::Challengetype`](#Dehydrated--Challengetype): Valid challenge types for letsencrypt
@@ -239,7 +239,8 @@ Default value: `$dehydrated::params::challengetype`
 
 Data type: `Dehydrated::Algorithm`
 
-Default algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1, prime256v1.
+Default algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
+prime256v1 (ECDSA P-256) is not supported anymore.
 Defaults to rsa. You can specify a different algorithm for each certificate,
 see dehydrated::certificate.
 
@@ -247,9 +248,10 @@ Default value: `$dehydrated::params::algorithm`
 
 ##### <a name="-dehydrated--key_size"></a>`key_size`
 
-Data type: `Integer[768]`
+Data type: `Integer[3072]`
 
 Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
+Must be >= 3072, defaults to 3072.
 You can specify a different size for each certificate; see dehydrated::certificate.
 
 Default value: `$dehydrated::params::key_size`
@@ -618,8 +620,8 @@ Default value: `$dehydrated::challengetype`
 
 Data type: `Dehydrated::Algorithm`
 
-Algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1,
-prime256v1.
+Algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
+prime256v1 (ECDSA P-256) is not supported anymore.
 Defaults to $dehydrated::algorithm, which defaults to 'rsa'.
 You can specify a different algorithm for each certificate here.
 
@@ -627,9 +629,11 @@ Default value: `$dehydrated::algorithm`
 
 ##### <a name="-dehydrated--certificate--key_size"></a>`key_size`
 
-Data type: `Integer[768]`
+Data type: `Integer[3072]`
 
 Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
+Must be >= 3072. Existing keys below 3072 bits or using P-256 are
+rotated automatically.
 
 Default value: `$dehydrated::key_size`
 
@@ -758,9 +762,9 @@ The following parameters are available in the `dehydrated_csr` type.
 
 ##### <a name="-dehydrated_csr--algorithm"></a>`algorithm`
 
-Valid values: `prime256v1`, `secp384r1`, `rsa`
+Valid values: `secp384r1`, `rsa`
 
-The algorithm to use, supported: rsa, secp384r1, prime256v1
+The algorithm to use, supported: rsa, secp384r1
 
 Default value: `rsa`
 
@@ -938,9 +942,8 @@ The following parameters are available in the `dehydrated_key` type.
 
 ##### <a name="-dehydrated_key--algorithm"></a>`algorithm`
 
-Valid values: `prime256v1`, `secp384r1`, `rsa`
+Valid values: `secp384r1`, `rsa`
 
-Algorithm to use for Key generation, supported: prime256v1, secp384r1, rsa
 
 Default value: `rsa`
 
@@ -959,7 +962,7 @@ usually discover the appropriate provider for your platform.
 
 ##### <a name="-dehydrated_key--size"></a>`size`
 
-The key size, used for RSA only.
+The key size, used for RSA only. Must be >= 3072.
 
 Default value: `3072`
 
@@ -1070,9 +1073,10 @@ optional other files to check
 
 ### <a name="Dehydrated--Algorithm"></a>`Dehydrated::Algorithm`
 
-Algorithms supported by dehydrated/letsencrypt
+Key algorithms supported by this module.
+prime256v1 (ECDSA P-256) is not accepted anymore, see CHANGELOG.md.
 
-Alias of `Pattern[/^(rsa|prime256v1|secp384r1)$/]`
+Alias of `Pattern[/^(rsa|secp384r1)$/]`
 
 ### <a name="Dehydrated--CRT"></a>`Dehydrated::CRT`
 

@@ -13,10 +13,28 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
     resource[:path].dirname
   end
 
+  # Returns a reason string if the key does not satisfy the key policy
+  # (RSA >= 3072 bits or EC on secp384r1; P-256 is not accepted anymore),
+  # nil otherwise.
+  def self.weak_key_reason(key)
+    min_rsa_bits = 3072
+    allowed_ec_curves = %w[secp384r1]
+    case key
+    when OpenSSL::PKey::RSA
+      bits = key.n.num_bits
+      "RSA key with #{bits} bits (< #{min_rsa_bits})" if bits < min_rsa_bits
+    when OpenSSL::PKey::EC
+      curve = key.group.curve_name
+      "EC key using curve #{curve}" unless allowed_ec_curves.include?(curve)
+    else
+      "unsupported key type #{key.class}"
+    end
+  end
+
   def self.generate_key(resource)
     if resource[:algorithm] == :rsa
       OpenSSL::PKey::RSA.new(resource[:size])
-    elsif resource[:algorithm] == :prime256v1 || resource[:algorithm] == :secp384r1
+    elsif resource[:algorithm] == :secp384r1
       OpenSSL::PKey::EC.generate(resource[:algorithm].to_s)
     else
       raise Puppet::Error, "Don't know how to handle #{resource[:algorithm]} keys."
@@ -41,10 +59,21 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
 
     begin
       key = OpenSSL::PKey.read(key, resource[:password])
-      true if key
     rescue OpenSSL::PKey::PKeyError # wrong password or buggy key
-      false
+      return false
     end
+    return false unless key
+
+    reason = self.class.weak_key_reason(key)
+    if reason
+      Puppet.warning(
+        "#{resource[:path]}: existing #{reason} is not accepted anymore, rotating the key. " \
+        'Services will use the new key once the new certificate has been issued.'
+      )
+      return false
+    end
+
+    true
   end
 
   def create

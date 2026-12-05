@@ -49,7 +49,7 @@
 # Overwrite csr if it exists and doesn't match
 #
 # @param size
-# Optional size param
+# Optional RSA key size, must be >= 3072
 #
 # @param digest
 # Digest to use, defaults to SHA512
@@ -78,7 +78,7 @@ define dehydrated::certificate::csr (
   Optional[String] $key_password = undef,
   Enum['present', 'absent'] $ensure = 'present',
   Boolean $force = true,
-  Optional[Integer[768]] $size = undef,
+  Optional[Integer[3072]] $size = undef,
   Pattern[/^(MD[245]|SHA(|-?(1|224|256|384|512)))$/] $digest = 'SHA512',
 ) {
   if ! defined(Class['dehydrated']) {

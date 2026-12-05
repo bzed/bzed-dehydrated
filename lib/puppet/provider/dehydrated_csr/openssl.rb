@@ -156,7 +156,7 @@ Puppet::Type.type(:dehydrated_csr).provide(:openssl) do
       request.add_attribute(attribute)
     end
     request.public_key = pubkey
-    openssl_digest = OpenSSL::Digest.new(digest)
+    openssl_digest = OpenSSL::Digest.new(digest.to_s)
     request.sign(private_key, openssl_digest)
     request.to_pem
   end

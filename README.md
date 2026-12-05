@@ -14,6 +14,7 @@ Centralized CSR signing using Let’s Encrypt™ - keeping your keys safe on the
     * [Beginning with dehydrated](#beginning-with-dehydrated)
 3. [Usage - Configuration options and additional functionality](#usage)
     * [Monitoring and debugging](#monitoring--debugging)
+    * [Key policy](#key-policy)
 4. [Migrating from bzed-letsencrypt](#migrating-from-bzed-letsencrypt)
 5. [Limitations - OS compatibility, Deployment time, etc.](#limitations)
 6. [Development - Guide for contributing to the module](#development)
@@ -172,6 +173,21 @@ Since the actual certificate files are contained within the `dehydrated::certifi
         dehydrated certificates: OK: 2, FAILED: 1
         foo.example.com (from bar.example.com): some error description
 
+
+### Key policy
+
+Only RSA keys with at least 3072 bits (default: 3072) and ECDSA keys on
+`secp384r1` (P-384) are supported. ECDSA P-256 (`prime256v1`) and RSA keys
+below 3072 bits are refused, following Chrome's announced move away from
+ECDSA P-256 as part of its post-quantum migration.
+
+* Configuring `algorithm => 'prime256v1'` or a `key_size` below 3072 fails
+  catalog compilation.
+* Existing keys on agents that violate the policy are rotated automatically
+  (a warning is logged). Until the new certificate has been issued and
+  transferred back, the deployed key does not match the deployed certificate.
+* The dehydrated host refuses to sign CSRs with such keys; the request shows
+  up as failed in the monitoring status file.
 
 ## Migrating from _bzed-letsencrypt_
 If you were using the bzed-letsencrypt module before, I'd suggest to use the following settings on the hosts that request certificates:

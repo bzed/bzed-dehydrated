@@ -115,6 +115,39 @@ def cert_still_valid?(crt_file, days_valid = 30)
   end
 end
 
+# Key policy: RSA keys need at least 3072 bits, EC keys must not use P-256.
+# Chrome will stop trusting P-256 CA keys and recommends moving server keys
+# away from P-256 as well.
+MIN_RSA_BITS = 3072
+ALLOWED_EC_CURVES = %w[secp384r1].freeze
+
+# Returns nil if the CSR is acceptable, an error message otherwise.
+def csr_policy_violation(csr_content)
+  return 'CSR is empty' if csr_content.nil? || csr_content.strip.empty?
+
+  begin
+    request = OpenSSL::X509::Request.new(csr_content)
+  rescue OpenSSL::X509::RequestError => e
+    return "CSR could not be parsed: #{e.message}"
+  end
+
+  key = request.public_key
+  return 'CSR signature does not verify' unless request.verify(key)
+
+  case key
+  when OpenSSL::PKey::RSA
+    bits = key.n.num_bits
+    "RSA key with #{bits} bits is not accepted (minimum: #{MIN_RSA_BITS})" if bits < MIN_RSA_BITS
+  when OpenSSL::PKey::EC
+    curve = key.group.curve_name
+    "EC key using curve #{curve} is not accepted (allowed: #{ALLOWED_EC_CURVES.join(', ')})" unless ALLOWED_EC_CURVES.include?(curve)
+  else
+    "Key type #{key.class} is not accepted"
+  end
+rescue OpenSSL::PKey::PKeyError => e
+  "CSR public key could not be read: #{e.message}"
+end
+
 def update_csr(csr_content, csr_file, crt_file, ca_file)
   # only update csr if we have new content
   needs_update = false
@@ -214,6 +247,14 @@ def handle_request(fqdn, dn, config)
                   )
 
   debug_log("Force update due to config change: #{force_update}")
+
+  # refuse CSRs with weak keys before touching anything on disk.
+  policy_violation = csr_policy_violation(csr_content)
+  if policy_violation
+    debug_log("CSR rejected: #{policy_violation}")
+    return ['CSR rejected by key policy', '', policy_violation, 255]
+  end
+
   # update csr and force to
   force_update ||= update_csr(csr_content, csr_file, crt_file, ca_file)
 
@@ -313,32 +354,34 @@ def write_status_file(requests_status, status_file, monitoring_status_file)
   File.write(monitoring_status_file, output.join("\n"))
 end
 
-# rubocop:disable Style/GlobalVars
-$DEBUG_MODE = ARGV.delete('--debug')
-# rubocop:enable Style/GlobalVars
+if __FILE__ == $PROGRAM_NAME
+  # rubocop:disable Style/GlobalVars
+  $DEBUG_MODE = ARGV.delete('--debug')
+  # rubocop:enable Style/GlobalVars
 
-raise ArgumentError, 'Need to specify config.json as argument' if ARGV.empty?
+  raise ArgumentError, 'Need to specify config.json as argument' if ARGV.empty?
 
-debug_log("Starting dehydrated job runner. ARGV: #{ARGV.inspect}")
+  debug_log("Starting dehydrated job runner. ARGV: #{ARGV.inspect}")
 
-dehydrated_host_config_file = ARGV[0]
-dehydrated_host_config = JSON.parse(File.read(dehydrated_host_config_file))
-dehydrated_requests_config_file = dehydrated_host_config['dehydrated_requests_config']
-dehydrated_requests_config = JSON.parse(File.read(dehydrated_requests_config_file))
-# dehydrated_base_dir = dehydrated_host_config['dehydrated_base_dir']
-dehydrated_git_dir = dehydrated_host_config['dehydrated_git_dir']
-dehydrated_status_file = dehydrated_host_config['dehydrated_status_file']
-dehydrated_monitoring_status_file = dehydrated_host_config['dehydrated_monitoring_status_file']
-DEHYDRATED = File.join(dehydrated_git_dir, 'dehydrated')
-debug_log("DEHYDRATED script path: #{DEHYDRATED}")
+  dehydrated_host_config_file = ARGV[0]
+  dehydrated_host_config = JSON.parse(File.read(dehydrated_host_config_file))
+  dehydrated_requests_config_file = dehydrated_host_config['dehydrated_requests_config']
+  dehydrated_requests_config = JSON.parse(File.read(dehydrated_requests_config_file))
+  # dehydrated_base_dir = dehydrated_host_config['dehydrated_base_dir']
+  dehydrated_git_dir = dehydrated_host_config['dehydrated_git_dir']
+  dehydrated_status_file = dehydrated_host_config['dehydrated_status_file']
+  dehydrated_monitoring_status_file = dehydrated_host_config['dehydrated_monitoring_status_file']
+  DEHYDRATED = File.join(dehydrated_git_dir, 'dehydrated')
+  debug_log("DEHYDRATED script path: #{DEHYDRATED}")
 
-request_status = run_config(dehydrated_requests_config)
-write_status_file(
-  request_status,
-  dehydrated_status_file,
-  dehydrated_monitoring_status_file
-)
-debug_log('Dehydrated job runner finished.')
+  request_status = run_config(dehydrated_requests_config)
+  write_status_file(
+    request_status,
+    dehydrated_status_file,
+    dehydrated_monitoring_status_file
+  )
+  debug_log('Dehydrated job runner finished.')
+end
 
 # rubocop:disable all
 #{

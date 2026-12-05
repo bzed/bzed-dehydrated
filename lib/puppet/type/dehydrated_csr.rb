@@ -41,8 +41,8 @@ Puppet::Type.newtype(:dehydrated_csr) do
   end
 
   newparam(:algorithm) do
-    desc 'The algorithm to use, supported: rsa, secp384r1, prime256v1'
-    newvalues(:prime256v1, :secp384r1, :rsa)
+    desc 'The algorithm to use, supported: rsa, secp384r1'
+    newvalues(:secp384r1, :rsa)
     defaultto :rsa
 
     munge(&:to_sym)
@@ -57,7 +57,7 @@ Puppet::Type.newtype(:dehydrated_csr) do
 
   newparam(:digest) do
     desc 'Digest used while signing the CSR, defaults to SHA512'
-    defaultto :SHA512
+    defaultto 'SHA512'
     validate do |value|
       raise Puppet::Error, "Unknown digest #{value}" unless %r{^(MD[245]|SHA(|-?(1|224|256|384|512)))$}.match?(value)
     end

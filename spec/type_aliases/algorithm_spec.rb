@@ -7,7 +7,6 @@ if Puppet::Util::Package.versioncmp(Puppet.version, '4.5.0') >= 0
     describe 'accept letsencrypt algorithms type' do
       %w[
         rsa
-        prime256v1
         secp384r1
       ].each do |value|
         describe value.inspect do
@@ -18,6 +17,8 @@ if Puppet::Util::Package.versioncmp(Puppet.version, '4.5.0') >= 0
 
     describe 'rejects other values' do
       [
+        'prime256v1',
+        'secp256r1',
         'http-01',
         'dns-01',
         'foo-01',
