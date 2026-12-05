@@ -220,9 +220,10 @@ Default value: `$dehydrated::params::letsencrypt_cas`
 
 ##### <a name="-dehydrated--dh_param_size"></a>`dh_param_size`
 
-Data type: `Integer[768]`
+Data type: `Integer[2048]`
 
-Default size of the DH params we should generate. Defaults to 2048.
+Default size of the DH params we should generate. Defaults to 2048,
+must be >= 2048.
 
 Default value: `$dehydrated::params::dh_param_size`
 
@@ -639,11 +640,11 @@ Default value: `$dehydrated::key_size`
 
 ##### <a name="-dehydrated--certificate--dh_param_size"></a>`dh_param_size`
 
-Data type: `Integer[768]`
+Data type: `Integer[2048]`
 
 Size of the DH params we should generate. Defaults to
 $dehydrated::dh_param_size, which defaults to 2048. You can specify a
-different DH param size for each certificate here.
+different DH param size (>= 2048) for each certificate here.
 
 Default value: `$dehydrated::dh_param_size`
 
@@ -687,7 +688,8 @@ Defines the CA you want to use to request certificates. If you want to use a
 non-supported CA, you need to configure it in $dehydrated::letsencrypt_cas
 on your $dehydrated_host.
 Normally, the following CAs are pre-configured:
-staging, production, v2-staging, v2-production
+v2-staging, v2-production. The ACMEv1 CAs staging and production
+were shut down by Let's Encrypt and are not supported anymore.
 Defaults to $dehydrated::letsencrypt_ca, which points to v2-production.
 
 Default value: `$dehydrated::letsencrypt_ca`
@@ -778,7 +780,7 @@ country part of the certificate name
 
 ##### <a name="-dehydrated_csr--digest"></a>`digest`
 
-Digest used while signing the CSR, defaults to SHA512
+Digest used while signing the CSR, one of SHA256, SHA384, SHA512 (default).
 
 Default value: `SHA512`
 
@@ -868,7 +870,7 @@ usually discover the appropriate provider for your platform.
 
 ##### <a name="-dehydrated_dhparam--size"></a>`size`
 
-The key size
+The DH parameter size, >= 2048
 
 Default value: `2048`
 

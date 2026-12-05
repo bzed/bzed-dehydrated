@@ -23,6 +23,20 @@ enforces that for all certificates managed by this module:
   other EC curves, or unsupported key types. Rejected requests are reported as
   `CRITICAL` in the monitoring status file.
 - Fix `dehydrated_csr` default `digest` (symbol was rejected by OpenSSL).
+- The CSR `digest` only accepts SHA256, SHA384 and SHA512 (default).
+  MD2/4/5, SHA1 and SHA224 fail catalog compilation.
+- `dh_param_size` must be >= 2048. Existing DH params whose size differs from
+  the configured one (e.g. 1024 bit) are regenerated.
+- The ACMEv1 CAs `production` and `staging` were removed from
+  `letsencrypt_cas`, Let's Encrypt shut that API down in 2021. Configuring them
+  fails with a clear message; the dehydrated host skips requests for unknown
+  CAs with a warning instead of failing its catalog.
+- Fix `dehydrated_environment` variables (e.g. DNS API credentials) leaking
+  from one request into the hooks of all following requests on the
+  dehydrated host.
+- Supported operating systems updated to non-EOL releases: Debian 12/13,
+  Ubuntu 22.04/24.04, RHEL 8/9/10, CentOS Stream 9/10, AlmaLinux/Rocky/Oracle
+  Linux 8/9, SLES 15, Windows Server 2016/2019/2022 and Windows 11.
 - PFX files (Windows) are not rebuilt while the certificate does not match the
   private key, instead of failing the run.
 
