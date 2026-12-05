@@ -68,6 +68,20 @@ describe 'dehydrated::certificate::csr' do
         it { is_expected.to compile.and_raise_error(%r{size}) }
       end
 
+      context 'with SHA256 digest' do
+        let(:params) { super().merge({ 'digest' => 'SHA256' }) }
+
+        it { is_expected.to contain_dehydrated_csr("#{base_dir}/csr/test.example.com.csr").with_digest('SHA256') }
+      end
+
+      %w[MD5 SHA1 SHA SHA224].each do |weak_digest|
+        context "with #{weak_digest} digest" do
+          let(:params) { super().merge({ 'digest' => weak_digest }) }
+
+          it { is_expected.to compile.and_raise_error(%r{digest}) }
+        end
+      end
+
       context 'with RSA key size 4096' do
         let(:params) { super().merge({ 'size' => 4096 }) }
 

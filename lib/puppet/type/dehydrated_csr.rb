@@ -56,10 +56,10 @@ Puppet::Type.newtype(:dehydrated_csr) do
   end
 
   newparam(:digest) do
-    desc 'Digest used while signing the CSR, defaults to SHA512'
+    desc 'Digest used while signing the CSR, one of SHA256, SHA384, SHA512 (default).'
     defaultto 'SHA512'
     validate do |value|
-      raise Puppet::Error, "Unknown digest #{value}" unless %r{^(MD[245]|SHA(|-?(1|224|256|384|512)))$}.match?(value)
+      raise Puppet::Error, "Unsupported digest #{value}, use SHA256, SHA384 or SHA512" unless %r{\ASHA-?(256|384|512)\z}.match?(value.to_s)
     end
   end
 
