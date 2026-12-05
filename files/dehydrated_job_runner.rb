@@ -348,7 +348,10 @@ ensure
   saved_env&.each { |key, value| ENV[key] = value }
 end
 
-def handle_request(fqdn, dn, config)
+# Handles one request and returns [error_message, stdout, stderr, statuscode].
+# run_stats, when given, counts the certificates that were issued during the
+# run so run_config can summarise it.
+def handle_request(fqdn, dn, config, run_stats = nil)
   tag = request_tag(fqdn, dn)
 
   # set paths/filenames
@@ -437,6 +440,7 @@ def handle_request(fqdn, dn, config)
       # reporting must not turn a successful signing into a failed run
       log.info("#{tag} certificate issued")
     end
+    run_stats[:issued] += 1 if run_stats
   end
 
   # track currently used config
@@ -461,23 +465,47 @@ def prepare_files(request_config)
 end
 
 def run_config(dehydrated_requests_config)
+  started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  run_stats = { ok: 0, failed: 0, issued: 0 }
   requests_status = {}
   dehydrated_requests_config.each do |fqdn, dns|
     requests_status[fqdn] = {}
     dns.each do |dn, config|
-      prepare_files(config) if config.key?('dehydrated_config_content')
-      error_message, stdout, stderr, statuscode = with_environment(config['dehydrated_environment']) do
-        handle_request(fqdn, dn, config)
-      end
-      requests_status[fqdn][dn] = {
-        'error_message' => error_message,
-        'stdout' => stdout,
-        'stderr' => stderr,
-        'statuscode' => statuscode,
-      }
+      requests_status[fqdn][dn] = run_request(fqdn, dn, config, run_stats)
     end
   end
+
+  log_run_summary(started, run_stats)
   requests_status
+end
+
+# Runs one request and returns its status.json entry. An unexpected error is
+# logged with the request context and then aborts the run, as before.
+def run_request(fqdn, dn, config, run_stats)
+  prepare_files(config) if config.key?('dehydrated_config_content')
+  error_message, stdout, stderr, statuscode = with_environment(config['dehydrated_environment']) do
+    handle_request(fqdn, dn, config, run_stats)
+  end
+
+  outcome = statuscode.to_i.positive? ? :failed : :ok
+  run_stats[outcome] += 1
+  {
+    'error_message' => error_message,
+    'stdout' => stdout,
+    'stderr' => stderr,
+    'statuscode' => statuscode,
+  }
+rescue StandardError => e
+  log.error("#{request_tag(fqdn, dn)} unexpected error: #{e.class}: #{e.message}")
+  raise
+end
+
+# One summary line per run, at warning level when something failed.
+def log_run_summary(started, run_stats)
+  duration = format('%.1f', Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
+  summary = "run finished in #{duration}s: #{run_stats[:ok]} ok, " \
+            "#{run_stats[:failed]} failed, #{run_stats[:issued]} certificates issued"
+  run_stats[:failed].zero? ? log.info(summary) : log.warn(summary)
 end
 
 def write_status_file(requests_status, status_file, monitoring_status_file)
@@ -526,6 +554,8 @@ if __FILE__ == $PROGRAM_NAME
   DEHYDRATED = File.join(dehydrated_git_dir, 'dehydrated')
   log.debug("DEHYDRATED script path: #{DEHYDRATED}")
 
+  request_count = dehydrated_requests_config.values.sum(&:size)
+  log.info("starting run: #{request_count} requests from #{dehydrated_requests_config_file}")
   request_status = run_config(dehydrated_requests_config)
   write_status_file(
     request_status,

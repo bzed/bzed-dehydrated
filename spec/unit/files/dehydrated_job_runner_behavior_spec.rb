@@ -325,4 +325,40 @@ describe 'dehydrated job runner behavior' do
     expect(sandbox.monitoring.lines.first.chomp).to eq('CRITICAL')
     expect(sandbox.monitoring).to include('dehydrated certificates: OK: 1, FAILED: 1')
   end
+
+  it 'logs a run summary' do
+    other_dn = 'other.example.com'
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: sandbox.csr(OpenSSL::PKey::RSA.new(2048)))
+    sandbox.add_request(fqdn: fqdn, dn: other_dn, csr_pem: csr_pem)
+    sandbox.register_account
+
+    stdout, _stderr, = sandbox.run(env: info_env)
+
+    expect(stdout).to match(%r{starting run: 2 requests from .*requests\.json})
+    expect(stdout).to match(%r{run finished in \d+\.\ds: 1 ok, 1 failed, 1 certificates issued})
+    expect(stdout).to include('WARN run finished in')
+  end
+
+  it 'logs the run summary at info level when nothing failed' do
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    sandbox.register_account
+
+    stdout, _stderr, = sandbox.run(env: info_env)
+
+    expect(stdout).to match(%r{INFO run finished in \d+\.\ds: 1 ok, 0 failed, 1 certificates issued})
+  end
+
+  it 'logs unexpected exceptions with request context' do
+    base = sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem)
+    # a regular file where the request directory belongs makes FileUtils.mkdir_p
+    # inside prepare_files raise Errno::EEXIST.
+    FileUtils.mkdir_p(File.dirname(base))
+    File.write(base, 'not a directory')
+
+    stdout, _stderr, process = sandbox.run(env: info_env)
+
+    expect(process.exitstatus).not_to eq(0)
+    expect(stdout).to include("#{tag} unexpected error: Errno::EEXIST")
+    expect(File.exist?(File.join(sandbox.root, 'status.json'))).to be(false)
+  end
 end
