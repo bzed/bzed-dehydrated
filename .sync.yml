@@ -30,3 +30,9 @@ Rakefile:
 
           end
 
+# pull_request_target is blocked by default on public repositories and the
+# labels are not needed here.
+.github/workflows/labeler.yml:
+  delete: true
+.github/labeler.yml:
+  delete: true

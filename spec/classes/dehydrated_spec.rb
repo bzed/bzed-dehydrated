@@ -19,7 +19,7 @@ describe 'dehydrated' do
       let(:facts) { os_facts }
       let(:trusted_facts) do
         {
-          'certname' => 'dehydrated.example.com'
+          'certname' => 'dehydrated.example.com',
         }
       end
       let(:params) do
@@ -45,7 +45,7 @@ describe 'dehydrated' do
       context 'with custom base_dir' do
         let(:params) do
           super().merge({
-                          'base_dir' => '/custom/cert/path'
+                          'base_dir' => '/custom/cert/path',
                         })
         end
 
@@ -58,7 +58,7 @@ describe 'dehydrated' do
       context 'with certificates parameter' do
         let(:params) do
           super().merge({
-                          'certificates' => ['test.example.com', ['www.example.com', ['www.example.com', 'example.com']]]
+                          'certificates' => ['test.example.com', ['www.example.com', ['www.example.com', 'example.com']]],
                         })
         end
 
@@ -70,7 +70,7 @@ describe 'dehydrated' do
         let(:params) do
           super().merge({
                           'user' => 'customuser',
-                          'group' => 'customgroup'
+                          'group' => 'customgroup',
                         })
         end
 
@@ -81,7 +81,7 @@ describe 'dehydrated' do
       context 'when acting as dehydrated_host' do
         let(:params) do
           super().merge({
-                          'dehydrated_host' => os_facts[:networking]['fqdn']
+                          'dehydrated_host' => os_facts[:networking]['fqdn'],
                         })
         end
         let(:node) { os_facts[:networking]['fqdn'] }
@@ -93,7 +93,7 @@ describe 'dehydrated' do
       context 'with invalid parameters' do
         let(:params) do
           {
-            'base_dir' => 'invalid/path'
+            'base_dir' => 'invalid/path',
           }
         end
 
@@ -109,11 +109,11 @@ describe 'dehydrated' do
         os: {
           name: 'windows',
           family: 'windows',
-          release: { full: '2019' }
+          release: { full: '2019' },
         },
         identity: { 'user' => 'SYSTEM' },
         puppet_vardir: 'C:/ProgramData/PuppetLabs/puppet/var',
-        networking: { fqdn: 'windows.example.com' }
+        networking: { fqdn: 'windows.example.com' },
       }
     end
 
@@ -121,7 +121,7 @@ describe 'dehydrated' do
       {
         'dehydrated_host' => 'windows.example.com',
         'user' => 'SYSTEM',
-        'group' => 'Users'
+        'group' => 'Users',
       }
     end
 

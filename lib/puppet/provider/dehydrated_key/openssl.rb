@@ -39,7 +39,7 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
   end
 
   def self.describe_algorithm(resource, algorithm)
-    algorithm == :rsa ? "rsa #{resource[:size]}" : algorithm.to_s
+    (algorithm == :rsa) ? "rsa #{resource[:size]}" : algorithm.to_s
   end
 
   def self.generate_key(resource, algorithm = resource[:algorithm])
@@ -82,7 +82,7 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
       Puppet.warning(
         "#{resource[:path]}: existing #{reason} is not accepted anymore, " \
         "rotating the key to #{self.class.describe_algorithm(resource, @rotation_algorithm)}. " \
-        'Services will use the new key once the new certificate has been issued.'
+        'Services will use the new key once the new certificate has been issued.',
       )
       return false
     end

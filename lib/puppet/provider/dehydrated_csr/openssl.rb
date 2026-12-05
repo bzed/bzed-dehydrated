@@ -118,7 +118,7 @@ Puppet::Type.type(:dehydrated_csr).provide(:openssl) do
     ext = factory.create_extension(
       'subjectAltName',
       dns_subject_alternative_names_list,
-      false
+      false,
     )
     ext_set = OpenSSL::ASN1::Set.new([OpenSSL::ASN1::Sequence.new([ext])])
     OpenSSL::X509::Attribute.new('extReq', ext_set)
@@ -138,10 +138,10 @@ Puppet::Type.type(:dehydrated_csr).provide(:openssl) do
                 [
                   OpenSSL::ASN1::ObjectId('id-ecPublicKey'),
                   OpenSSL::ASN1::ObjectId(private_key.public_key.group.curve_name),
-                ]
+                ],
               ),
               OpenSSL::ASN1::BitString(private_key.public_key.to_octet_string(:uncompressed)),
-            ]
+            ],
           )
           pubkey_der = OpenSSL::PKey::EC.new(asn1.to_der)
         rescue StandardError

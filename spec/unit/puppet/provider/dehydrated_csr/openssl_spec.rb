@@ -10,7 +10,7 @@ describe Puppet::Type.type(:dehydrated_csr).provider(:openssl) do
   let(:csr_path) { File.join(tmpdir, 'test.csr') }
   let(:resource) do
     Puppet::Type.type(:dehydrated_csr).new(
-      path: csr_path, private_key: key_path, common_name: 'test.example.com', force: true
+      path: csr_path, private_key: key_path, common_name: 'test.example.com', force: true,
     )
   end
   let(:provider) { described_class.new(resource) }
