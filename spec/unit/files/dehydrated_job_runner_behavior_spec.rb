@@ -110,13 +110,12 @@ describe 'dehydrated job runner behavior' do
     sandbox.register_account
     sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 10)
     expires_at = not_after(sandbox.file(dn, '.crt'))
-    days_left = ((expires_at - Time.now) / 86_400).floor
 
     stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).not_to be_empty
     expect(stdout).to include(
-      "#{tag} requesting certificate: certificate expires #{utc_date(expires_at)} (in #{days_left} days)",
+      "#{tag} requesting certificate: certificate expires #{utc_date(expires_at)} (in 9 days)",
     )
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
   end
@@ -126,13 +125,12 @@ describe 'dehydrated job runner behavior' do
     sandbox.register_account
     sandbox.write_existing(dn: dn, csr_pem: csr_pem, crt_days_left: 60, ca_days_left: 10)
     ca_expires_at = OpenSSL::X509::Certificate.new(sandbox.file(dn, '_ca.pem')).not_after.getutc
-    days_left = ((ca_expires_at - Time.now) / 86_400).floor
 
     stdout, _stderr, = sandbox.run(env: info_env)
 
     expect(sandbox.calls.grep(%r{--signcsr})).not_to be_empty
     expect(stdout).to include(
-      "#{tag} requesting certificate: CA chain expires #{utc_date(ca_expires_at)} (in #{days_left} days)",
+      "#{tag} requesting certificate: CA chain expires #{utc_date(ca_expires_at)} (in 9 days)",
     )
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
   end
@@ -157,6 +155,31 @@ describe 'dehydrated job runner behavior' do
     expect(stdout).to include("#{tag} requesting certificate: configuration changed: subject_alternative_names")
     expect(JSON.parse(sandbox.file(dn, '.json'))['subject_alternative_names']).to eq([dn, "www.#{dn}"])
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
+  end
+
+  it 'keeps the stored CSR when the configuration changed' do
+    sandbox.fake_dehydrated(sign_exit: 1)
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"])
+    sandbox.register_account
+    stored_csr = sandbox.csr(cn: 'stored.example.com')
+    base = sandbox.write_existing(
+      dn: dn,
+      csr_pem: stored_csr,
+      crt_days_left: 60,
+      config: {
+        'letsencrypt_ca_hash' => JobRunnerSandbox::CA_HASH,
+        'dn' => dn,
+        'subject_alternative_names' => [dn],
+      },
+    )
+
+    stdout, _stderr, = sandbox.run(env: info_env)
+
+    expect(stdout).to include("#{tag} requesting certificate: configuration changed: subject_alternative_names")
+    expect(sandbox.file(dn, '.csr')).to eq(stored_csr)
+    expect(File.exist?(File.join(base, "#{dn}.crt"))).to be(true)
+    expect(File.exist?(File.join(base, "#{dn}_ca.pem"))).to be(true)
+    expect(status_for(sandbox, fqdn, dn)['error_message']).to eq('CSR signing failed')
   end
 
   it 'reports a failed account registration' do

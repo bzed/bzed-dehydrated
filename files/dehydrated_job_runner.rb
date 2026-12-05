@@ -350,7 +350,6 @@ end
 
 def handle_request(fqdn, dn, config)
   tag = request_tag(fqdn, dn)
-  log.debug("Handling request for fqdn: #{fqdn}, dn: #{dn}")
 
   # set paths/filenames
   dehydrated_config = config['dehydrated_config']
@@ -401,7 +400,10 @@ def handle_request(fqdn, dn, config)
     return ['CSR rejected by key policy', '', policy_violation, 255]
   end
 
-  csr_update = update_csr(csr_content, csr_file, crt_file, ca_file)
+  # a changed configuration already forces a renewal, and it must leave the
+  # stored CSR and the certificates alone (the old `force_update ||=` did not
+  # reach update_csr in that case).
+  csr_update = update_csr(csr_content, csr_file, crt_file, ca_file) if config_keys.empty?
   crt_state = certificate_state(crt_file)
   ca_state = certificate_state(ca_file)
   reasons = renewal_reasons(
@@ -425,11 +427,16 @@ def handle_request(fqdn, dn, config)
       return ['CSR signing failed', stdout, stderr, status]
     end
 
-    issued = OpenSSL::X509::Certificate.new(File.read(crt_file))
-    log.info(
-      "#{tag} certificate issued, serial #{issued.serial.to_s(16)}, " \
-      "valid until #{issued.not_after.utc.strftime('%Y-%m-%d')}",
-    )
+    begin
+      issued = OpenSSL::X509::Certificate.new(File.read(crt_file))
+      log.info(
+        "#{tag} certificate issued, serial #{issued.serial.to_s(16)}, " \
+        "valid until #{issued.not_after.utc.strftime('%Y-%m-%d')}",
+      )
+    rescue OpenSSL::X509::CertificateError
+      # reporting must not turn a successful signing into a failed run
+      log.info("#{tag} certificate issued")
+    end
   end
 
   # track currently used config
