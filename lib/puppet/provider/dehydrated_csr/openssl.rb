@@ -8,8 +8,16 @@ require 'openssl'
 Puppet::Type.type(:dehydrated_csr).provide(:openssl) do
   desc 'Manages certificate signing requests with OpenSSL'
 
+  # The key the CSR is created from: a staged replacement key
+  # (<private_key>.next, see dehydrated_key) if there is one, so the
+  # certificate is issued for the key that replaces the current one.
+  def self.signing_key_path(resource)
+    staged = "#{resource[:private_key]}.next"
+    File.exist?(staged) ? staged : resource[:private_key]
+  end
+
   def self.private_key(resource)
-    file = File.read(resource[:private_key])
+    file = File.read(signing_key_path(resource))
     begin
       OpenSSL::PKey.read(file, resource[:password])
     rescue OpenSSL::PKey::PKeyError
@@ -67,7 +75,7 @@ Puppet::Type.type(:dehydrated_csr).provide(:openssl) do
   end
 
   def self.check_private_key(resource)
-    if File.exist?(resource[:path]) && File.exist?(resource[:private_key])
+    if File.exist?(resource[:path]) && File.exist?(signing_key_path(resource))
       request = OpenSSL::X509::Request.new(File.read(resource[:path]))
       priv = private_key(resource)
       return false unless priv

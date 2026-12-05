@@ -1,5 +1,14 @@
 # Deploy collected certificate and CA files.
 #
+# Declared by dehydrated::certificate for every certificate, also before
+# the first certificate has been issued; files are only managed once the
+# certificate is available.
+#
+# Subscribe your services to Dehydrated::Certificate::Deploy[$dn]: it only
+# sends refresh events when the deployed certificate, key, chain or pfx
+# files change, not when only the CSR or a staged key changes.
+# Declaring it yourself and its parameters are not part of the public API.
+#
 # @summary Deploy collected certificate and CA files.
 #
 # @param ensure
@@ -15,10 +24,10 @@
 # @param custom_base_filename
 # Custom base filename to use for the certificate files.
 #
-# @example
-#   dehydrated::certificate::deploy { 'namevar': }
-#
-# @api private
+# @example Reload a service when the deployed files change
+#   service { 'haproxy':
+#     subscribe => Dehydrated::Certificate::Deploy['test.example.com'],
+#   }
 #
 define dehydrated::certificate::deploy (
   Enum['present', 'absent'] $ensure = 'present',
@@ -61,7 +70,9 @@ define dehydrated::certificate::deploy (
   $crt_full_chain = "${crt_dir}/${base_filename}_fullchain.pem"
   $crt_full_chain_with_key = "${key_dir}/${base_filename}_fullchain_with_key.pem"
 
-  if ($ensure == 'present') {
+  $ready = $dn in $dehydrated::ready_for_merge
+
+  if ($ensure == 'present' and $ready) {
     realize(Dehydrated::Certificate::Dh[$base_filename])
 
     $ca_info = $dehydrated::transfer_files[$ca]
@@ -83,6 +94,9 @@ define dehydrated::certificate::deploy (
         group   => $crt_info['group'],
         mode    => '0644',
         content => $crt_info['content'],
+        # a staged key (see dehydrated_key) is promoted once its certificate
+        # is deployed, so key, certificate and bundles change in the same run.
+        before  => Dehydrated_key[$key],
       }
     }
 
@@ -176,7 +190,7 @@ define dehydrated::certificate::deploy (
         ensure => absent,
       }
     }
-  } else {
+  } elsif ($ensure == 'absent') {
     $cert_files = [
       $cnf,
       $crt,

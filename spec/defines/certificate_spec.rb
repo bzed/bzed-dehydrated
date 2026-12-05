@@ -104,6 +104,38 @@ describe 'dehydrated::certificate' do
         it { is_expected.to contain_dehydrated__certificate__csr('custom_filename') }
       end
 
+      context 'when the certificate is ready' do
+        let(:key) { "#{base_dir}/private/test.example.com.key" }
+        let(:crt) { "#{base_dir}/certs/test.example.com.crt" }
+
+        it { is_expected.to contain_dehydrated__certificate__deploy('test.example.com') }
+        it { is_expected.to contain_dehydrated_key(key).with_certificate(crt) }
+
+        it 'deploys the certificate before the key, so a staged key is promoted in the same run' do
+          is_expected.to contain_file(crt).that_comes_before("Dehydrated_key[#{key}]")
+        end
+      end
+
+      context 'without a certificate yet' do
+        let(:pre_condition) do
+          <<~PUPPET
+            function assert_private() {}
+            function puppetdb_query(String[1] $data) {
+              return []
+            }
+            class { "dehydrated" : dehydrated_host => 'dehydrated.example.com' }
+            service { 'haproxy':
+              subscribe => Dehydrated::Certificate::Deploy['test.example.com'],
+            }
+          PUPPET
+        end
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.to contain_dehydrated__certificate__deploy('test.example.com') }
+        it { is_expected.not_to contain_file("#{base_dir}/certs/test.example.com.crt") }
+        it { is_expected.not_to contain_concat("#{base_dir}/certs/test.example.com_fullchain.pem") }
+      end
+
       context 'with ensure => absent' do
         let(:params) do
           {

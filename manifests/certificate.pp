@@ -147,13 +147,12 @@ define dehydrated::certificate (
       size                      => $key_size,
     }
 
-    $ready_for_merge = $dn in $dehydrated::ready_for_merge
-
-    if $ready_for_merge {
-      dehydrated::certificate::deploy { $dn :
-        key_password         => $key_password,
-        custom_base_filename => $base_filename,
-      }
+    # always declared, so services can subscribe to it before the first
+    # certificate has been issued. It only manages files once the
+    # certificate is available.
+    dehydrated::certificate::deploy { $dn :
+      key_password         => $key_password,
+      custom_base_filename => $base_filename,
     }
   } else {
     dehydrated::certificate::deploy { $dn :

@@ -22,12 +22,12 @@
 #### Public Defined types
 
 * [`dehydrated::certificate`](#dehydrated--certificate): Creates key & csr and request the certificate.
+* [`dehydrated::certificate::deploy`](#dehydrated--certificate--deploy): Deploy collected certificate and CA files.
 
 #### Private Defined types
 
 * `dehydrated::certificate::collect`: A short summary of the purpose of this defined type.
 * `dehydrated::certificate::csr`: Creates a key file with CSR
-* `dehydrated::certificate::deploy`: Deploy collected certificate and CA files.
 * `dehydrated::certificate::dh`: Create the DH params file.
 * `dehydrated::certificate::request`: Prepare everything to request a certifificate for our CSRs.
 * `dehydrated::certificate::transfer`: Transfer crt/ca files.
@@ -725,6 +725,79 @@ Preferred letsencrypt CA chain you want to use
 
 Default value: `$dehydrated::preferred_chain`
 
+### <a name="dehydrated--certificate--deploy"></a>`dehydrated::certificate::deploy`
+
+Deploy collected certificate and CA files.
+
+Declared by dehydrated::certificate for every certificate, also before
+the first certificate has been issued; files are only managed once the
+certificate is available.
+
+Subscribe your services to Dehydrated::Certificate::Deploy[$dn]: it only
+sends refresh events when the deployed certificate, key, chain or pfx
+files change, not when only the CSR or a staged key changes.
+Declaring it yourself and its parameters are not part of the public API.
+
+present/absent
+absent removes all related files!
+
+Certificate DN
+
+Password of the key if needed to access it.
+
+Custom base filename to use for the certificate files.
+
+#### Examples
+
+##### Reload a service when the deployed files change
+
+```puppet
+service { 'haproxy':
+  subscribe => Dehydrated::Certificate::Deploy['test.example.com'],
+}
+```
+
+#### Parameters
+
+The following parameters are available in the `dehydrated::certificate::deploy` defined type:
+
+* [`ensure`](#-dehydrated--certificate--deploy--ensure)
+* [`dn`](#-dehydrated--certificate--deploy--dn)
+* [`key_password`](#-dehydrated--certificate--deploy--key_password)
+* [`custom_base_filename`](#-dehydrated--certificate--deploy--custom_base_filename)
+
+##### <a name="-dehydrated--certificate--deploy--ensure"></a>`ensure`
+
+Data type: `Enum['present', 'absent']`
+
+
+
+Default value: `'present'`
+
+##### <a name="-dehydrated--certificate--deploy--dn"></a>`dn`
+
+Data type: `Dehydrated::DN`
+
+
+
+Default value: `$name`
+
+##### <a name="-dehydrated--certificate--deploy--key_password"></a>`key_password`
+
+Data type: `Optional[String]`
+
+
+
+Default value: `undef`
+
+##### <a name="-dehydrated--certificate--deploy--custom_base_filename"></a>`custom_base_filename`
+
+Data type: `Optional[String]`
+
+
+
+Default value: `undef`
+
 ## Resource types
 
 ### <a name="dehydrated_csr"></a>`dehydrated_csr`
@@ -938,6 +1011,7 @@ Default value: `present`
 The following parameters are available in the `dehydrated_key` type.
 
 * [`algorithm`](#-dehydrated_key--algorithm)
+* [`certificate`](#-dehydrated_key--certificate)
 * [`password`](#-dehydrated_key--password)
 * [`path`](#-dehydrated_key--path)
 * [`provider`](#-dehydrated_key--provider)
@@ -950,6 +1024,9 @@ Valid values: `secp384r1`, `rsa`
 Algorithm to use for Key generation, supported: secp384r1, rsa. prime256v1 (P-256) is not supported anymore.
 
 Default value: `rsa`
+
+##### <a name="-dehydrated_key--certificate"></a>`certificate`
+
 
 ##### <a name="-dehydrated_key--password"></a>`password`
 
