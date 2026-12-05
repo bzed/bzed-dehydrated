@@ -46,7 +46,7 @@
 
 ### Data types
 
-* [`Dehydrated::Algorithm`](#Dehydrated--Algorithm): Algorithms supported by dehydrated/letsencrypt
+* [`Dehydrated::Algorithm`](#Dehydrated--Algorithm): Key algorithms supported by this module. prime256v1 (ECDSA P-256) is not accepted anymore, see CHANGELOG.md.
 * [`Dehydrated::CRT`](#Dehydrated--CRT): PEM Certificate
 * [`Dehydrated::CSR`](#Dehydrated--CSR): PEM CSR
 * [`Dehydrated::Challengetype`](#Dehydrated--Challengetype): Valid challenge types for letsencrypt
@@ -220,9 +220,10 @@ Default value: `$dehydrated::params::letsencrypt_cas`
 
 ##### <a name="-dehydrated--dh_param_size"></a>`dh_param_size`
 
-Data type: `Integer[768]`
+Data type: `Integer[2048]`
 
-Default size of the DH params we should generate. Defaults to 2048.
+Default size of the DH params we should generate. Defaults to 2048,
+must be >= 2048.
 
 Default value: `$dehydrated::params::dh_param_size`
 
@@ -239,7 +240,8 @@ Default value: `$dehydrated::params::challengetype`
 
 Data type: `Dehydrated::Algorithm`
 
-Default algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1, prime256v1.
+Default algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
+prime256v1 (ECDSA P-256) is not supported anymore.
 Defaults to rsa. You can specify a different algorithm for each certificate,
 see dehydrated::certificate.
 
@@ -247,9 +249,10 @@ Default value: `$dehydrated::params::algorithm`
 
 ##### <a name="-dehydrated--key_size"></a>`key_size`
 
-Data type: `Integer[768]`
+Data type: `Integer[3072]`
 
 Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
+Must be >= 3072, defaults to 3072.
 You can specify a different size for each certificate; see dehydrated::certificate.
 
 Default value: `$dehydrated::params::key_size`
@@ -618,8 +621,8 @@ Default value: `$dehydrated::challengetype`
 
 Data type: `Dehydrated::Algorithm`
 
-Algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1,
-prime256v1.
+Algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
+prime256v1 (ECDSA P-256) is not supported anymore.
 Defaults to $dehydrated::algorithm, which defaults to 'rsa'.
 You can specify a different algorithm for each certificate here.
 
@@ -627,19 +630,21 @@ Default value: `$dehydrated::algorithm`
 
 ##### <a name="-dehydrated--certificate--key_size"></a>`key_size`
 
-Data type: `Integer[768]`
+Data type: `Integer[3072]`
 
 Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
+Must be >= 3072. Existing keys below 3072 bits or using P-256 are
+rotated automatically.
 
 Default value: `$dehydrated::key_size`
 
 ##### <a name="-dehydrated--certificate--dh_param_size"></a>`dh_param_size`
 
-Data type: `Integer[768]`
+Data type: `Integer[2048]`
 
 Size of the DH params we should generate. Defaults to
 $dehydrated::dh_param_size, which defaults to 2048. You can specify a
-different DH param size for each certificate here.
+different DH param size (>= 2048) for each certificate here.
 
 Default value: `$dehydrated::dh_param_size`
 
@@ -683,7 +688,8 @@ Defines the CA you want to use to request certificates. If you want to use a
 non-supported CA, you need to configure it in $dehydrated::letsencrypt_cas
 on your $dehydrated_host.
 Normally, the following CAs are pre-configured:
-staging, production, v2-staging, v2-production
+v2-staging, v2-production. The ACMEv1 CAs staging and production
+were shut down by Let's Encrypt and are not supported anymore.
 Defaults to $dehydrated::letsencrypt_ca, which points to v2-production.
 
 Default value: `$dehydrated::letsencrypt_ca`
@@ -758,9 +764,9 @@ The following parameters are available in the `dehydrated_csr` type.
 
 ##### <a name="-dehydrated_csr--algorithm"></a>`algorithm`
 
-Valid values: `prime256v1`, `secp384r1`, `rsa`
+Valid values: `secp384r1`, `rsa`
 
-The algorithm to use, supported: rsa, secp384r1, prime256v1
+The algorithm to use, supported: rsa, secp384r1
 
 Default value: `rsa`
 
@@ -774,7 +780,7 @@ country part of the certificate name
 
 ##### <a name="-dehydrated_csr--digest"></a>`digest`
 
-Digest used while signing the CSR, defaults to SHA512
+Digest used while signing the CSR, one of SHA256, SHA384, SHA512 (default).
 
 Default value: `SHA512`
 
@@ -864,7 +870,7 @@ usually discover the appropriate provider for your platform.
 
 ##### <a name="-dehydrated_dhparam--size"></a>`size`
 
-The key size
+The DH parameter size, >= 2048
 
 Default value: `2048`
 
@@ -938,9 +944,9 @@ The following parameters are available in the `dehydrated_key` type.
 
 ##### <a name="-dehydrated_key--algorithm"></a>`algorithm`
 
-Valid values: `prime256v1`, `secp384r1`, `rsa`
+Valid values: `secp384r1`, `rsa`
 
-Algorithm to use for Key generation, supported: prime256v1, secp384r1, rsa
+Algorithm to use for Key generation, supported: secp384r1, rsa. prime256v1 (P-256) is not supported anymore.
 
 Default value: `rsa`
 
@@ -959,7 +965,7 @@ usually discover the appropriate provider for your platform.
 
 ##### <a name="-dehydrated_key--size"></a>`size`
 
-The key size, used for RSA only.
+The key size, used for RSA only. Must be >= 3072.
 
 Default value: `3072`
 
@@ -1070,9 +1076,10 @@ optional other files to check
 
 ### <a name="Dehydrated--Algorithm"></a>`Dehydrated::Algorithm`
 
-Algorithms supported by dehydrated/letsencrypt
+Key algorithms supported by this module.
+prime256v1 (ECDSA P-256) is not accepted anymore, see CHANGELOG.md.
 
-Alias of `Pattern[/^(rsa|prime256v1|secp384r1)$/]`
+Alias of `Pattern[/^(rsa|secp384r1)$/]`
 
 ### <a name="Dehydrated--CRT"></a>`Dehydrated::CRT`
 

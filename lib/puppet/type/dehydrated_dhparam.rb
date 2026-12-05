@@ -18,11 +18,11 @@ Puppet::Type.newtype(:dehydrated_dhparam) do
   end
 
   newparam(:size) do
-    desc 'The key size'
+    desc 'The DH parameter size, >= 2048'
     defaultto 2048
     validate do |value|
       size = value.to_i
-      raise Puppet::Error, "Size must be an integer >=3: #{value.inspect}" if size < 3 || value.to_s != size.to_s
+      raise Puppet::Error, "Size must be an integer >= 2048: #{value.inspect}" if size < 2048 || value.to_s != size.to_s
     end
     munge(&:to_i)
   end

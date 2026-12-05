@@ -49,16 +49,19 @@
 #   Hash with the definitions of the official testing and production Let’s Encrypt CAs this
 #   puppet module was tested against.
 # @param dh_param_size
-#   Default size of the DH params we should generate. Defaults to 2048.
+#   Default size of the DH params we should generate. Defaults to 2048,
+#   must be >= 2048.
 # @param challengetype
 #   Default challengetype to use. Defaults to 'dns-01'. You can specify a different
 #   challengetype for each certificate, see dehydrated::certificate.
 # @param algorithm
-#   Default algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1, prime256v1.
+#   Default algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
+#   prime256v1 (ECDSA P-256) is not supported anymore.
 #   Defaults to rsa. You can specify a different algorithm for each certificate,
 #   see dehydrated::certificate.
 # @param key_size
 #   Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
+#   Must be >= 3072, defaults to 3072.
 #   You can specify a different size for each certificate; see dehydrated::certificate.
 # @param dehydrated_base_dir
 #   Only used if $trusted['certname'] == $dehydrated::dehydrated_host. Path where the dehydrated
@@ -155,10 +158,10 @@ class dehydrated (
 
   String $letsencrypt_ca = $dehydrated::params::letsencrypt_ca,
   Hash $letsencrypt_cas = $dehydrated::params::letsencrypt_cas,
-  Integer[768] $dh_param_size = $dehydrated::params::dh_param_size,
+  Integer[2048] $dh_param_size = $dehydrated::params::dh_param_size,
   Dehydrated::Challengetype $challengetype = $dehydrated::params::challengetype,
   Dehydrated::Algorithm $algorithm = $dehydrated::params::algorithm,
-  Integer[768] $key_size = $dehydrated::params::key_size,
+  Integer[3072] $key_size = $dehydrated::params::key_size,
 
   Stdlib::Absolutepath $dehydrated_base_dir = $dehydrated::params::dehydrated_base_dir,
   Stdlib::Absolutepath $dehydrated_git_dir = "${dehydrated_base_dir}/dehydrated",

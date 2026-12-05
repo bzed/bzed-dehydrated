@@ -36,16 +36,18 @@
 #   which defaults to 'dns-01'. You can specify a different
 #   challengetype for each certificate here.
 # @param algorithm
-#   Algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1,
-#   prime256v1.
+#   Algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
+#   prime256v1 (ECDSA P-256) is not supported anymore.
 #   Defaults to $dehydrated::algorithm, which defaults to 'rsa'.
 #   You can specify a different algorithm for each certificate here.
 # @param key_size
 #   Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
+#   Must be >= 3072. Existing keys below 3072 bits or using P-256 are
+#   rotated automatically.
 # @param dh_param_size
 #   Size of the DH params we should generate. Defaults to
 #   $dehydrated::dh_param_size, which defaults to 2048. You can specify a
-#   different DH param size for each certificate here.
+#   different DH param size (>= 2048) for each certificate here.
 # @param dehydrated_host
 #   $trusted['certname'] of the host which is responsible to request the
 #   certificates from the Let's Encrypt CA. Defaults to
@@ -65,7 +67,8 @@
 #   non-supported CA, you need to configure it in $dehydrated::letsencrypt_cas
 #   on your $dehydrated_host.
 #   Normally, the following CAs are pre-configured:
-#   staging, production, v2-staging, v2-production
+#   v2-staging, v2-production. The ACMEv1 CAs staging and production
+#   were shut down by Let's Encrypt and are not supported anymore.
 #   Defaults to $dehydrated::letsencrypt_ca, which points to v2-production.
 # @param dehydrated_domain_validation_hook
 #   Name of the hook script to run before dehydrated is actually executed. Used
@@ -86,8 +89,8 @@ define dehydrated::certificate (
   Array[Dehydrated::DN] $subject_alternative_names = [],
   Dehydrated::Challengetype $challengetype = $dehydrated::challengetype,
   Dehydrated::Algorithm $algorithm = $dehydrated::algorithm,
-  Integer[768] $key_size = $dehydrated::key_size,
-  Integer[768] $dh_param_size = $dehydrated::dh_param_size,
+  Integer[3072] $key_size = $dehydrated::key_size,
+  Integer[2048] $dh_param_size = $dehydrated::dh_param_size,
   Stdlib::Fqdn $dehydrated_host = $dehydrated::dehydrated_host,
   Hash $dehydrated_environment = $dehydrated::dehydrated_environment,
   Optional[Dehydrated::Hook] $dehydrated_hook = $dehydrated::dehydrated_hook,
@@ -98,6 +101,12 @@ define dehydrated::certificate (
 ) {
   if ! defined(Class['dehydrated']) {
     fail('You must include the dehydrated base class first.')
+  }
+
+  if $letsencrypt_ca in ['production', 'staging'] {
+    fail(
+      "letsencrypt_ca '${letsencrypt_ca}' was the Let's Encrypt ACMEv1 API, which has been shut down. Use 'v2-production' or 'v2-staging'."
+    )
   }
 
   require dehydrated::setup

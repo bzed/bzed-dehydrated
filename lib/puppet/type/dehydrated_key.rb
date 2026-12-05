@@ -18,8 +18,8 @@ Puppet::Type.newtype(:dehydrated_key) do
   end
 
   newparam(:algorithm) do
-    desc 'Algorithm to use for Key generation, supported: prime256v1, secp384r1, rsa'
-    newvalues(:prime256v1, :secp384r1, :rsa)
+    desc 'Algorithm to use for Key generation, supported: secp384r1, rsa. prime256v1 (P-256) is not supported anymore.'
+    newvalues(:secp384r1, :rsa)
     defaultto :rsa
 
     munge(&:to_sym)
@@ -30,12 +30,12 @@ Puppet::Type.newtype(:dehydrated_key) do
   end
 
   newparam(:size) do
-    desc 'The key size, used for RSA only.'
+    desc 'The key size, used for RSA only. Must be >= 3072.'
     defaultto 3072
 
     validate do |value|
       raise Puppet::Error, 'The key size must be an integer.' unless (value.to_i.to_s == value) || (value.to_i == value)
-      raise Puppet::Error, 'Only key sizes >= 512 and <= 16384 are supported.' unless value.to_i >= 512 && value.to_i <= 16_384
+      raise Puppet::Error, 'Only key sizes >= 3072 and <= 16384 are supported.' unless value.to_i >= 3072 && value.to_i <= 16_384
     end
 
     munge(&:to_i)

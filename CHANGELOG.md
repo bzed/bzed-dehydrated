@@ -1,5 +1,45 @@
 # Change log
 
+## [3.0.0](https://github.com/bzed/bzed-dehydrated/tree/3.0.0) (unreleased)
+
+[Full Changelog](https://github.com/bzed/bzed-dehydrated/compare/2.0.3...3.0.0)
+
+**Breaking changes**: ECDSA P-256 and RSA keys below 3072 bits are not accepted anymore.
+
+Chrome announced that it will stop trusting
+CA keys using ECDSA P-256 as of March 15, 2027, and strongly encourages website
+operators to migrate their own server keys away from P-256 as well. This release
+enforces that for all certificates managed by this module:
+
+- `Dehydrated::Algorithm` no longer accepts `prime256v1`; supported are `rsa`
+  and `secp384r1`. Configuring `prime256v1` fails catalog compilation.
+- `key_size` (`dehydrated`, `dehydrated::certificate`) must be >= 3072
+  (the default stays 3072). Smaller values fail catalog compilation.
+- `dehydrated_key` rotates existing keys that are RSA < 3072 bits or not on
+  `secp384r1`, logging a warning. The CSR is regenerated and a new certificate
+  is requested automatically. Until it is issued and transferred, the deployed
+  key and certificate do not match; plan the upgrade accordingly.
+- The dehydrated host refuses to sign CSRs with RSA keys < 3072 bits, P-256 or
+  other EC curves, or unsupported key types. Rejected requests are reported as
+  `CRITICAL` in the monitoring status file.
+- Fix `dehydrated_csr` default `digest` (symbol was rejected by OpenSSL).
+- The CSR `digest` only accepts SHA256, SHA384 and SHA512 (default).
+  MD2/4/5, SHA1 and SHA224 fail catalog compilation.
+- `dh_param_size` must be >= 2048. Existing DH params whose size differs from
+  the configured one (e.g. 1024 bit) are regenerated.
+- The ACMEv1 CAs `production` and `staging` were removed from
+  `letsencrypt_cas`, Let's Encrypt shut that API down in 2021. Configuring them
+  fails with a clear message; the dehydrated host skips requests for unknown
+  CAs with a warning instead of failing its catalog.
+- Fix `dehydrated_environment` variables (e.g. DNS API credentials) leaking
+  from one request into the hooks of all following requests on the
+  dehydrated host.
+- Supported operating systems updated to non-EOL releases: Debian 12/13,
+  Ubuntu 22.04/24.04, RHEL 8/9/10, CentOS Stream 9/10, AlmaLinux/Rocky/Oracle
+  Linux 8/9, SLES 15, Windows Server 2016/2019/2022 and Windows 11.
+- PFX files (Windows) are not rebuilt while the certificate does not match the
+  private key, instead of failing the run.
+
 ## [2.0.3](https://github.com/bzed/bzed-dehydrated/tree/2.0.3) (2025-10-15)
 
 [Full Changelog](https://github.com/bzed/bzed-dehydrated/compare/2.0.2...2.0.3)
