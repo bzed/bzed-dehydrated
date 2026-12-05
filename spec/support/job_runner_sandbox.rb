@@ -86,7 +86,7 @@ class JobRunnerSandbox
 
   def fake_dehydrated(sign_certs: 2, register_exit: 0, sign_exit: 0)
     File.write(dehydrated_script, <<~RUBY)
-      #!#{RbConfig.ruby}
+      #!#{ENV.fetch('JOB_RUNNER_RUBY', RbConfig.ruby)}
       require 'openssl'
 
       CALLS = #{calls_file.inspect}

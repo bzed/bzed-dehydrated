@@ -153,14 +153,28 @@ describe 'dehydrated job runner behavior' do
     expect(status['statuscode']).to eq(255)
   end
 
+  it 'passes the dn and all SANs to the domain validation hook' do
+    arguments = File.join(sandbox.root, 'hook-arguments.txt')
+    hook = File.join(sandbox.root, 'validate.sh')
+    File.write(hook, "#!/bin/sh\nfor argument in \"$@\"; do echo \"$argument\" >> '#{arguments}'\ndone\nexit 0\n")
+    File.chmod(0o755, hook)
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"], validation_hook: hook)
+    sandbox.register_account
+
+    _stdout, _stderr, process = sandbox.run
+
+    expect(process.exitstatus).to eq(0)
+    expect(File.readlines(arguments, chomp: true)).to eq([dn, dn, "www.#{dn}"])
+    status = status_for(sandbox, fqdn, dn)
+    expect(status['error_message']).to eq('CRT/CA uptodate')
+    expect(status['statuscode']).to eq(0)
+  end
+
   it 'reports a failing domain validation hook' do
     hook = File.join(sandbox.root, 'validate.sh')
     File.write(hook, "#!/bin/sh\nexit 3\n")
     File.chmod(0o755, hook)
-    # no SANs: the runner passes the hook command as a single array argument to
-    # Open3.capture3, which only spawns with exactly two elements. Any SAN
-    # therefore aborts the whole run before the status files are written.
-    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, sans: [], validation_hook: hook)
+    sandbox.add_request(fqdn: fqdn, dn: dn, csr_pem: csr_pem, validation_hook: hook)
     sandbox.register_account
 
     sandbox.run

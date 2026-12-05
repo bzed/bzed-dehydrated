@@ -22,7 +22,7 @@ def run_domain_validation_hook(hook, dn, subject_alternative_names = [])
     cmd = [hook, *domains]
     debug_log("Running domain validation hook: #{cmd.join(' ')}")
 
-    stdout, stderr, status = Open3.capture3(cmd)
+    stdout, stderr, status = Open3.capture3(*cmd)
     status = status.to_i >> 8
   else
     stdout = stderr = 'domain validation hook not found or not executable'
