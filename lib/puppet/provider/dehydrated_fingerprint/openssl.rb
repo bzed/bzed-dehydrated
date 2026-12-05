@@ -32,10 +32,10 @@ Puppet::Type.type(:dehydrated_fingerprint).provide(:openssl) do
               [
                 OpenSSL::ASN1::ObjectId('id-ecPublicKey'),
                 OpenSSL::ASN1::ObjectId(private_key.public_key.group.curve_name),
-              ]
+              ],
             ),
             OpenSSL::ASN1::BitString(private_key.public_key.to_octet_string(:uncompressed)),
-          ]
+          ],
         )
         pubkey_der = asn1.to_der
       rescue StandardError

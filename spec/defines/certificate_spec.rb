@@ -10,7 +10,7 @@ describe 'dehydrated::certificate' do
   end
   let(:trusted_facts) do
     {
-      'certname' => 'dehydrated.example.com'
+      'certname' => 'dehydrated.example.com',
     }
   end
   let(:pre_condition) do
@@ -34,7 +34,7 @@ describe 'dehydrated::certificate' do
 
     context "on #{os}" do
       let(:facts) { os_facts }
-      let(:base_dir) { os_facts[:os]['family'] == 'Debian' ? '/etc/dehydrated' : '/etc/pki/dehydrated' }
+      let(:base_dir) { (os_facts[:os]['family'] == 'Debian') ? '/etc/dehydrated' : '/etc/pki/dehydrated' }
 
       it { is_expected.to compile.with_all_deps }
 
@@ -43,7 +43,7 @@ describe 'dehydrated::certificate' do
       context 'with subject_alternative_names' do
         let(:params) do
           {
-            'subject_alternative_names' => ['www.example.com', 'example.com']
+            'subject_alternative_names' => ['www.example.com', 'example.com'],
           }
         end
 
@@ -54,7 +54,7 @@ describe 'dehydrated::certificate' do
       context 'with custom algorithm' do
         let(:params) do
           {
-            'algorithm' => 'secp384r1'
+            'algorithm' => 'secp384r1',
           }
         end
 
@@ -84,7 +84,7 @@ describe 'dehydrated::certificate' do
       context 'with custom base_filename' do
         let(:params) do
           {
-            'base_filename' => 'custom_filename'
+            'base_filename' => 'custom_filename',
           }
         end
         let(:facts) do
@@ -95,9 +95,9 @@ describe 'dehydrated::certificate' do
                                'challengetype' => 'dns-01',
                                'dehydrated_host' => 'dehydrated.example.com',
                                'dh_param_size' => 4096,
-                               'subject_alternative_names' => []
-                             }
-                           }
+                               'subject_alternative_names' => [],
+                             },
+                           },
                          })
         end
 
@@ -107,7 +107,7 @@ describe 'dehydrated::certificate' do
       context 'with ensure => absent' do
         let(:params) do
           {
-            'ensure' => 'absent'
+            'ensure' => 'absent',
           }
         end
 
@@ -117,7 +117,7 @@ describe 'dehydrated::certificate' do
       context 'with key_password' do
         let(:params) do
           {
-            'key_password' => 'secret_password'
+            'key_password' => 'secret_password',
           }
         end
 
@@ -128,7 +128,7 @@ describe 'dehydrated::certificate' do
       context 'with different challenge type' do
         let(:params) do
           {
-            'challengetype' => 'http-01'
+            'challengetype' => 'http-01',
           }
         end
 

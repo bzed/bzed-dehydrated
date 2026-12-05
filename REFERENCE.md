@@ -66,7 +66,7 @@ with dehydrated.
 
 #### Examples
 
-##### 
+#####
 
 ```puppet
 # should be sufficient in most cases.
@@ -507,7 +507,7 @@ A description of what this class does
 
 #### Examples
 
-##### 
+#####
 
 ```puppet
 include dehydrated::params
@@ -520,7 +520,7 @@ to create requests.json on the dehydrated host
 
 #### Examples
 
-##### 
+#####
 
 ```puppet
 include dehydrated::setup::requests
@@ -544,7 +544,7 @@ have been installed/updated.
 
 #### Examples
 
-##### 
+#####
 
 ```puppet
 dehydrated::certificate { 'test.example.com': }
@@ -1136,4 +1136,3 @@ based on Stdlib::Fqdn
 lint:ignore:140chars
 
 Alias of `Pattern[/^\*\.(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/]`
-

@@ -25,7 +25,7 @@ describe 'dehydrated::certificate::csr' do
 
     context "on #{os}" do
       let(:facts) { os_facts }
-      let(:base_dir) { os_facts[:os]['family'] == 'Debian' ? '/etc/dehydrated' : '/etc/pki/dehydrated' }
+      let(:base_dir) { (os_facts[:os]['family'] == 'Debian') ? '/etc/dehydrated' : '/etc/pki/dehydrated' }
 
       it { is_expected.to compile.with_all_deps }
 
@@ -36,7 +36,7 @@ describe 'dehydrated::certificate::csr' do
       context 'with key_password' do
         let(:params) do
           super().merge({
-                          'key_password' => 'secret'
+                          'key_password' => 'secret',
                         })
         end
 
@@ -48,7 +48,7 @@ describe 'dehydrated::certificate::csr' do
       context 'with different algorithm' do
         let(:params) do
           super().merge({
-                          'algorithm' => 'secp384r1'
+                          'algorithm' => 'secp384r1',
                         })
         end
 
@@ -93,7 +93,7 @@ describe 'dehydrated::certificate::csr' do
           super().merge({
                           'base_filename' => 'custom_name',
                           'csr_filename' => 'custom.csr',
-                          'key_filename' => 'custom.key'
+                          'key_filename' => 'custom.key',
                         })
         end
 
@@ -104,7 +104,7 @@ describe 'dehydrated::certificate::csr' do
       context 'with ensure => absent' do
         let(:params) do
           super().merge({
-                          'ensure' => 'absent'
+                          'ensure' => 'absent',
                         })
         end
 

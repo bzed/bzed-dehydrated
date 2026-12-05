@@ -34,7 +34,7 @@ describe 'dehydrated::setup::dehydrated_host' do
           'active'          => true,
           'enable'          => true,
           'timer_content'   => %r{Unit=dehydrated_host_script\.service},
-          'service_content' => %r{User=dehydrated\nGroup=dehydrated\nExecStart=/opt/dehydrated/dehydrated_job_runner\.rb /opt/dehydrated/config\.json\nEnvironment="PATH=/opt/puppetlabs/puppet/bin:.*"}
+          'service_content' => %r{User=dehydrated\nGroup=dehydrated\nExecStart=/opt/dehydrated/dehydrated_job_runner\.rb /opt/dehydrated/config\.json\nEnvironment="PATH=/opt/puppetlabs/puppet/bin:.*"},
         )
       }
 

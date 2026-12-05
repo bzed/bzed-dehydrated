@@ -143,7 +143,7 @@ class dehydrated::setup::dehydrated_host {
     user     => $dehydrated::dehydrated_user,
     require  => [
       File[$dehydrated::dehydrated_base_dir],
-      Package['git']
+      Package['git'],
     ],
   }
 
