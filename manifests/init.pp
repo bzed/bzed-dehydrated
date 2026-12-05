@@ -100,6 +100,14 @@
 #   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
 # @param dehydrated_environment
 #   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+# @param job_runner_log_level
+#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Log level of the dehydrated job runner, passed to it in DEHYDRATED_LOG_LEVEL.
+#   Supported: debug, info, warning, error. Defaults to 'info'.
+# @param job_runner_ruby
+#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Ruby interpreter used to run the dehydrated job runner.
+#   Defaults to '/opt/puppetlabs/puppet/bin/ruby'.
 # @param dehydrated_domain_validation_hook
 #   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
 # @param dehydrated_hook
@@ -177,6 +185,8 @@ class dehydrated (
   Stdlib::Absolutepath $dehydrated_monitoring_status_file = "${dehydrated_base_dir}/monitoring.status",
   Array $dehydrated_host_packages = $dehydrated::params::dehydrated_host_packages,
   Hash $dehydrated_environment = $dehydrated::params::dehydrated_environment,
+  Enum['debug', 'info', 'warning', 'error'] $job_runner_log_level = 'info',
+  Stdlib::Absolutepath $job_runner_ruby = '/opt/puppetlabs/puppet/bin/ruby',
   Optional[Dehydrated::Hook] $dehydrated_domain_validation_hook = $dehydrated::params::dehydrated_domain_validation_hook,
   Dehydrated::Hook $dehydrated_hook = "${challengetype}.sh",
   Boolean $accounts_per_agent = true,

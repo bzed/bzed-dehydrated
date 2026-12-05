@@ -54,6 +54,16 @@ enforces that for all certificates managed by this module:
   Linux 8/9, SLES 15, Windows Server 2016/2019/2022 and Windows 11.
 - PFX files (Windows) are not rebuilt while the certificate does not match the
   private key, instead of failing the run.
+- The dehydrated job runner logs to the journal with proper priorities: debug,
+  info, warnings for renewal decisions that need attention and errors for
+  failures, plus a summary line at the end of every run. The new
+  `dehydrated::job_runner_log_level` parameter (`debug`, `info`, `warning`,
+  `error`; default `info`) sets the level, and the systemd unit logs under
+  `SyslogIdentifier=dehydrated-job-runner`.
+- New `dehydrated::job_runner_ruby` parameter (default
+  `/opt/puppetlabs/puppet/bin/ruby`): the systemd unit now runs the job runner
+  with that interpreter instead of relying on the `#!/usr/bin/env ruby` shebang
+  resolving `ruby` through the unit's `PATH`.
 
 ## [2.0.3](https://github.com/bzed/bzed-dehydrated/tree/2.0.3) (2025-10-15)
 

@@ -111,6 +111,8 @@ The following parameters are available in the `dehydrated` class:
 * [`dehydrated_alpncert_dir`](#-dehydrated--dehydrated_alpncert_dir)
 * [`dehydrated_host_packages`](#-dehydrated--dehydrated_host_packages)
 * [`dehydrated_environment`](#-dehydrated--dehydrated_environment)
+* [`job_runner_log_level`](#-dehydrated--job_runner_log_level)
+* [`job_runner_ruby`](#-dehydrated--job_runner_ruby)
 * [`dehydrated_domain_validation_hook`](#-dehydrated--dehydrated_domain_validation_hook)
 * [`dehydrated_hook`](#-dehydrated--dehydrated_hook)
 * [`accounts_per_agent`](#-dehydrated--accounts_per_agent)
@@ -365,6 +367,26 @@ Data type: `Hash`
 Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
 
 Default value: `$dehydrated::params::dehydrated_environment`
+
+##### <a name="-dehydrated--job_runner_log_level"></a>`job_runner_log_level`
+
+Data type: `Enum['debug', 'info', 'warning', 'error']`
+
+Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Log level of the dehydrated job runner, passed to it in DEHYDRATED_LOG_LEVEL.
+Supported: debug, info, warning, error. Defaults to 'info'.
+
+Default value: `'info'`
+
+##### <a name="-dehydrated--job_runner_ruby"></a>`job_runner_ruby`
+
+Data type: `Stdlib::Absolutepath`
+
+Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Ruby interpreter used to run the dehydrated job runner.
+Defaults to '/opt/puppetlabs/puppet/bin/ruby'.
+
+Default value: `'/opt/puppetlabs/puppet/bin/ruby'`
 
 ##### <a name="-dehydrated--dehydrated_domain_validation_hook"></a>`dehydrated_domain_validation_hook`
 

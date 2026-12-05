@@ -34,9 +34,55 @@ describe 'dehydrated::setup::dehydrated_host' do
           'active'          => true,
           'enable'          => true,
           'timer_content'   => %r{Unit=dehydrated_host_script\.service},
-          'service_content' => %r{User=dehydrated\nGroup=dehydrated\nExecStart=/opt/dehydrated/dehydrated_job_runner\.rb /opt/dehydrated/config\.json\nEnvironment="PATH=/opt/puppetlabs/puppet/bin:.*"},
+          'service_content' => %r{User=dehydrated\nGroup=dehydrated\nSyslogIdentifier=dehydrated-job-runner\nEnvironment="PATH=/opt/puppetlabs/puppet/bin:.*"\nEnvironment="DEHYDRATED_LOG_LEVEL=info"\nExecStart=/opt/puppetlabs/puppet/bin/ruby /opt/dehydrated/dehydrated_job_runner\.rb /opt/dehydrated/config\.json},
         )
       }
+
+      context 'with a custom job runner log level' do
+        let(:pre_condition) do
+          <<~PUPPET
+            function puppetdb_query(String[1] $data) {
+              return [
+              ]
+            }
+            function assert_private() {
+            }
+            class { 'dehydrated' :#{' '}
+              dehydrated_host => $facts['networking']['fqdn'],
+              job_runner_log_level => 'debug'
+            }
+          PUPPET
+        end
+
+        it {
+          is_expected.to contain_systemd__timer('dehydrated_host_script.timer').with(
+            'service_content' => %r{\nEnvironment="DEHYDRATED_LOG_LEVEL=debug"\n},
+          )
+        }
+      end
+
+      context 'with a custom job runner ruby' do
+        let(:pre_condition) do
+          <<~PUPPET
+            function puppetdb_query(String[1] $data) {
+              return [
+              ]
+            }
+            function assert_private() {
+            }
+            class { 'dehydrated' :#{' '}
+              dehydrated_host => $facts['networking']['fqdn'],
+              job_runner_ruby => '/usr/bin/ruby'
+            }
+          PUPPET
+        end
+
+        it {
+          is_expected.to contain_systemd__timer('dehydrated_host_script.timer').with(
+            'service_content' => %r{\nExecStart=/usr/bin/ruby /opt/dehydrated/dehydrated_job_runner\.rb },
+          )
+        }
+      end
 
       it { is_expected.to contain_cron('dehydrated_host_script').with_ensure('absent') }
 
