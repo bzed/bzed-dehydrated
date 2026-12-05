@@ -16,7 +16,10 @@ enforces that for all certificates managed by this module:
 - `key_size` (`dehydrated`, `dehydrated::certificate`) must be >= 3072
   (the default stays 3072). Smaller values fail catalog compilation.
 - `dehydrated_key` rotates existing keys that are RSA < 3072 bits or not on
-  `secp384r1`, logging a warning. The CSR is regenerated and a new certificate
+  `secp384r1`, logging a warning. Weak EC keys are always replaced by
+  `secp384r1` keys, never by RSA keys (even though `rsa` is the default
+  algorithm); weak RSA keys use the configured algorithm and `key_size`.
+  The CSR is regenerated and a new certificate
   is requested automatically. Until it is issued and transferred, the deployed
   key and certificate do not match; plan the upgrade accordingly.
 - The dehydrated host refuses to sign CSRs with RSA keys < 3072 bits, P-256 or

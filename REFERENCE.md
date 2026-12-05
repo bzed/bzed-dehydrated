@@ -634,7 +634,8 @@ Data type: `Integer[3072]`
 
 Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
 Must be >= 3072. Existing keys below 3072 bits or using P-256 are
-rotated automatically.
+rotated automatically: weak EC keys always become secp384r1 keys,
+weak RSA keys use the configured algorithm and key_size.
 
 Default value: `$dehydrated::key_size`
 
