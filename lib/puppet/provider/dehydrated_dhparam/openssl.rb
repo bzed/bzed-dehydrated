@@ -4,34 +4,23 @@
 # Apache License, Version 2.0, January 2004
 
 require 'pathname'
+require 'openssl'
 Puppet::Type.type(:dehydrated_dhparam).provide(:openssl) do
   desc 'Manages dhparam files with OpenSSL'
 
   commands openssl: 'openssl'
 
   def exists?
-    key_ok = if resource[:size] < 2048
-               # replace dhparms regularily to avoid logjam attacks
-               # should not be necessary with dhparams >= 2048.
-               # please send pull requests if my knowledge is wrong :)
-               Pathname.new(resource[:path]).exist? && (File.mtime(resource[:path]) + (24 * 60 * 60)) > Time.now
-             else
-               Pathname.new(resource[:path]).exist?
-             end
+    return false unless Pathname.new(resource[:path]).exist?
 
-    if key_ok
-      content = File.read(resource[:path])
-      if content.empty?
-        false
-      else
-        begin
-          dh = OpenSSL::PKey::DH.new(content)
-          dh.params_ok?
-        rescue OpenSSL::PKey::DHError
-          false
-        end
-      end
-    else
+    content = File.read(resource[:path])
+    return false if content.empty?
+
+    begin
+      dh = OpenSSL::PKey::DH.new(content)
+      # regenerate if the configured size changed, e.g. from 1024 to 2048.
+      dh.params_ok? && dh.p.num_bits == resource[:size]
+    rescue OpenSSL::PKey::DHError
       false
     end
   end

@@ -49,7 +49,8 @@
 #   Hash with the definitions of the official testing and production Let’s Encrypt CAs this
 #   puppet module was tested against.
 # @param dh_param_size
-#   Default size of the DH params we should generate. Defaults to 2048.
+#   Default size of the DH params we should generate. Defaults to 2048,
+#   must be >= 2048.
 # @param challengetype
 #   Default challengetype to use. Defaults to 'dns-01'. You can specify a different
 #   challengetype for each certificate, see dehydrated::certificate.
@@ -157,7 +158,7 @@ class dehydrated (
 
   String $letsencrypt_ca = $dehydrated::params::letsencrypt_ca,
   Hash $letsencrypt_cas = $dehydrated::params::letsencrypt_cas,
-  Integer[768] $dh_param_size = $dehydrated::params::dh_param_size,
+  Integer[2048] $dh_param_size = $dehydrated::params::dh_param_size,
   Dehydrated::Challengetype $challengetype = $dehydrated::params::challengetype,
   Dehydrated::Algorithm $algorithm = $dehydrated::params::algorithm,
   Integer[3072] $key_size = $dehydrated::params::key_size,

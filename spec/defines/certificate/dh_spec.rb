@@ -24,6 +24,16 @@ describe 'dehydrated::certificate::dh' do
       let(:facts) { os_facts }
 
       it { is_expected.to compile }
+
+      it 'raises DH param sizes below 2048 (stale facts) to 2048' do
+        expect(catalogue.resources.find { |r| r.type == 'Dehydrated_dhparam' }[:size]).to eq(2048)
+      end
+
+      context 'with dh_param_size 4096' do
+        let(:params) { super().merge({ 'dh_param_size' => 4096 }) }
+
+        it { expect(catalogue.resources.find { |r| r.type == 'Dehydrated_dhparam' }[:size]).to eq(4096) }
+      end
     end
   end
 end

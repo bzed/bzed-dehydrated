@@ -47,7 +47,7 @@
 # @param dh_param_size
 #   Size of the DH params we should generate. Defaults to
 #   $dehydrated::dh_param_size, which defaults to 2048. You can specify a
-#   different DH param size for each certificate here.
+#   different DH param size (>= 2048) for each certificate here.
 # @param dehydrated_host
 #   $trusted['certname'] of the host which is responsible to request the
 #   certificates from the Let's Encrypt CA. Defaults to
@@ -89,7 +89,7 @@ define dehydrated::certificate (
   Dehydrated::Challengetype $challengetype = $dehydrated::challengetype,
   Dehydrated::Algorithm $algorithm = $dehydrated::algorithm,
   Integer[3072] $key_size = $dehydrated::key_size,
-  Integer[768] $dh_param_size = $dehydrated::dh_param_size,
+  Integer[2048] $dh_param_size = $dehydrated::dh_param_size,
   Stdlib::Fqdn $dehydrated_host = $dehydrated::dehydrated_host,
   Hash $dehydrated_environment = $dehydrated::dehydrated_environment,
   Optional[Dehydrated::Hook] $dehydrated_hook = $dehydrated::dehydrated_hook,

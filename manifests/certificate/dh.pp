@@ -6,7 +6,8 @@
 # DN for the certificate
 #
 # @param dh_param_size
-# Size of the DH params
+# Size of the DH params. Values below 2048 (e.g. from facts written by
+# older module versions) are raised to 2048.
 #
 # @param base_filename
 # Filename of the DH file without .dh
@@ -16,7 +17,7 @@
 #
 # @example
 #   dehydrated::certificate::dh { 'test.example.com':
-#     dh_param_size => 1024,
+#     dh_param_size => 2048,
 #     base_filename => 'test.example.com',
 #   }
 #
@@ -24,7 +25,7 @@
 #
 define dehydrated::certificate::dh (
   Dehydrated::DN $dn,
-  Integer[786] $dh_param_size,
+  Integer $dh_param_size,
   String $base_filename = $name,
   Enum['present', 'absent'] $ensure = 'present',
 ) {
@@ -39,7 +40,7 @@ define dehydrated::certificate::dh (
 
   dehydrated_dhparam { $dh :
     ensure => present,
-    size   => $dh_param_size,
+    size   => max($dh_param_size, 2048),
   }
 
   file { $dh:
