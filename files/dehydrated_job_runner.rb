@@ -167,16 +167,21 @@ def update_csr(csr_content, csr_file, crt_file, ca_file)
   needs_update
 end
 
+# Run the block with the given variables set in ENV and restore the
+# previous environment afterwards, also on early returns or exceptions,
+# so variables (e.g. DNS API credentials) never leak into other requests.
+def with_environment(env)
+  env ||= {}
+  saved_env = env.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
+  debug_log("Setting environment variables: #{env.keys.inspect}")
+  env.each { |key, value| ENV[key] = value.nil? ? nil : value.to_s }
+  yield
+ensure
+  saved_env&.each { |key, value| ENV[key] = value }
+end
+
 def handle_request(fqdn, dn, config)
   debug_log("Handling request for fqdn: #{fqdn}, dn: #{dn}")
-  # set environment from config
-  env = config['dehydrated_environment']
-  old_env = {}
-  env.each do |key, value|
-    old_env[key] = value
-    ENV[key] = value
-  end
-  debug_log("Set environment: #{env.inspect}")
 
   # set paths/filenames
   dehydrated_config = config['dehydrated_config']
@@ -285,11 +290,6 @@ def handle_request(fqdn, dn, config)
   # track currently used config
   File.write(dn_config_file, JSON.generate(new_dn_config))
 
-  debug_log("Restoring environment: #{old_env.inspect}")
-  old_env.each do |key, value|
-    ENV[key] = value
-  end
-
   [
     'CRT/CA uptodate',
     "(#{dn} for #{fqdn})",
@@ -314,7 +314,9 @@ def run_config(dehydrated_requests_config)
     requests_status[fqdn] = {}
     dns.each do |dn, config|
       prepare_files(config) if config.key?('dehydrated_config_content')
-      error_message, stdout, stderr, statuscode = handle_request(fqdn, dn, config)
+      error_message, stdout, stderr, statuscode = with_environment(config['dehydrated_environment']) do
+        handle_request(fqdn, dn, config)
+      end
       requests_status[fqdn][dn] = {
         'error_message' => error_message,
         'stdout' => stdout,

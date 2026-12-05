@@ -39,4 +39,38 @@ describe 'dehydrated_job_runner' do
       expect(csr_policy_violation(nil)).to eq('CSR is empty')
     end
   end
+
+  describe 'with_environment' do
+    before do
+      ENV['DEHYDRATED_SPEC_EXISTING'] = 'old'
+      ENV.delete('DEHYDRATED_SPEC_NEW')
+    end
+
+    after do
+      ENV.delete('DEHYDRATED_SPEC_EXISTING')
+      ENV.delete('DEHYDRATED_SPEC_NEW')
+    end
+
+    let(:env) { { 'DEHYDRATED_SPEC_EXISTING' => 'new', 'DEHYDRATED_SPEC_NEW' => 'secret' } }
+
+    it 'sets the variables inside the block' do
+      inside = with_environment(env) { [ENV.fetch('DEHYDRATED_SPEC_EXISTING', nil), ENV.fetch('DEHYDRATED_SPEC_NEW', nil)] }
+      expect(inside).to eq(%w[new secret])
+    end
+
+    it 'restores the previous environment afterwards' do
+      with_environment(env) { nil }
+      expect(ENV.fetch('DEHYDRATED_SPEC_EXISTING', nil)).to eq('old')
+      expect(ENV).not_to have_key('DEHYDRATED_SPEC_NEW')
+    end
+
+    it 'restores the environment when the block raises' do
+      expect { with_environment(env) { raise 'boom' } }.to raise_error(RuntimeError, 'boom')
+      expect(ENV).not_to have_key('DEHYDRATED_SPEC_NEW')
+    end
+
+    it 'returns the block value' do
+      expect(with_environment(nil) { 42 }).to eq(42)
+    end
+  end
 end
