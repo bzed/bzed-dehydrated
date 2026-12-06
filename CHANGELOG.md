@@ -46,11 +46,26 @@ enforces that for all certificates managed by this module:
 - Fix `dehydrated_environment` variables (e.g. DNS API credentials) leaking
   from one request into the hooks of all following requests on the
   dehydrated host.
+- Fix the job runner crashing (or running the domain validation hook without
+  arguments) when `dehydrated_domain_validation_hook_script` was used (broken
+  since 2.0.3); the hook now gets the domain names as arguments.
 - Supported operating systems updated to non-EOL releases: Debian 12/13,
   Ubuntu 22.04/24.04, RHEL 8/9/10, CentOS Stream 9/10, AlmaLinux/Rocky/Oracle
   Linux 8/9, SLES 15, Windows Server 2016/2019/2022 and Windows 11.
 - PFX files (Windows) are not rebuilt while the certificate does not match the
   private key, instead of failing the run.
+- The dehydrated job runner logs to the journal with proper priorities: debug
+  for the commands it runs, info for renewal decisions, warning for the run
+  summary when requests failed and error for failures. Every run ends with a
+  summary line. The new
+  `dehydrated::job_runner_log_level` parameter (`debug`, `info`, `warning`,
+  `error`; default `info`) sets the level, and the systemd unit logs under
+  `SyslogIdentifier=dehydrated-job-runner`.
+- New `dehydrated::job_runner_ruby` parameter: the systemd unit now runs the
+  job runner with that interpreter instead of relying on the
+  `#!/usr/bin/env ruby` shebang resolving `ruby` through the unit's `PATH`. It
+  defaults to `/opt/puppetlabs/puppet/bin/ruby` when the agent runs from a
+  puppetlabs/openvox installation and to `/usr/bin/ruby` otherwise.
 
 ## [2.0.3](https://github.com/bzed/bzed-dehydrated/tree/2.0.3) (2025-10-15)
 

@@ -114,8 +114,11 @@ class dehydrated::setup::dehydrated_host {
     Type=oneshot
     User=${dehydrated::dehydrated_user}
     Group=${dehydrated::dehydrated_group}
-    ExecStart=${dehydrated_host_script} ${dehydrated_host_script_config}
+    SyslogIdentifier=dehydrated-job-runner
     Environment="PATH=${dehydrated_path}"
+    Environment="DEHYDRATED_LOG_LEVEL=${dehydrated::job_runner_log_level}"
+    Environment="LANG=C.UTF-8"
+    ExecStart=${dehydrated::job_runner_ruby} ${dehydrated_host_script} ${dehydrated_host_script_config}
     | EOF
 
   systemd::timer { 'dehydrated_host_script.timer':

@@ -160,8 +160,41 @@ is harmless, but unnecessary.
 ### Monitoring & debugging
  -  usual Puppet debugging rules apply >:-)
  -  you'll find the output and errors from the last systemd timer run in **/opt/dehydrated/status.json**.
-    Unfortunately proper logging and maybe a better error handling is not implemented yet.
-    Pull requests are welcome :-)
+ -  the job runner logs to the journal. Read a run with
+
+        journalctl -u dehydrated_host_script.service
+
+    All lines of the job runner carry `SyslogIdentifier=dehydrated-job-runner`, so you can also
+    filter them with `journalctl -t dehydrated-job-runner`. Use `-p warning` to only see problems:
+
+        journalctl -u dehydrated_host_script.service -p warning
+
+    Renewal decisions are logged for every requested certificate, for example
+
+        [foo.example.com/foo.example.com] requesting certificate: CSR changed
+        [bar.example.com/bar.example.com] nothing to do, certificate valid until 2027-03-08
+
+    and every run ends with a summary line, logged as a warning if anything failed:
+
+        run finished in 3.0s: 2 ok, 0 failed, 1 certificates issued
+
+    Errors are logged with error priority. The log level defaults to `info`; the
+    `job_runner_log_level` parameter (`debug`, `info`, `warning`, `error`) sets it for the
+    systemd unit. `debug` additionally logs the commands the job runner runs and the output of
+    dehydrated and the domain validation hook:
+
+        class { 'dehydrated' :
+          dehydrated_host      => 'dehydrated.example.com',
+          job_runner_log_level => 'debug',
+        }
+
+    At `debug` the full output of the domain validation hook and of dehydrated is logged, so hooks
+    must not print credentials taken from `dehydrated_environment`. The journal itself is readable
+    by members of the `systemd-journal` group.
+
+    The unit runs the job runner with the ruby of the agent installation
+    (`/opt/puppetlabs/puppet/bin/ruby` under puppetlabs/openvox, `/usr/bin/ruby` otherwise);
+    set `job_runner_ruby` if you want a different interpreter.
  -  monitoring the timer results is possible by using check\_statusfile. On Debian and derivates
     this is available in the _nagios-plugins-contrib_ package. Or find the source here: [check_statusfile](https://github.com/bzed/pkg-nagios-plugins-contrib/blob/master/dsa/checks/dsa-check-statusfile)
 
