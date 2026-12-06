@@ -418,10 +418,10 @@ def handle_request(fqdn, dn, config, run_stats = nil)
     return ['CSR rejected by key policy', '', policy_violation, 255]
   end
 
-  # a changed configuration already forces a renewal, and it must leave the
-  # stored CSR and the certificates alone (the old `force_update ||=` did not
-  # reach update_csr in that case).
-  csr_update = update_csr(csr_content, csr_file, crt_file, ca_file) if config_keys.empty?
+  # always store the current CSR: when the configuration changed as well (e.g.
+  # new SANs, which are part of both), signing the stored one would issue a
+  # certificate for the old names or key.
+  csr_update = update_csr(csr_content, csr_file, crt_file, ca_file)
   crt_state = certificate_state(crt_file)
   ca_state = certificate_state(ca_file)
   reasons = renewal_reasons(

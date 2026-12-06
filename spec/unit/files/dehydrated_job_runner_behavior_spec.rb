@@ -160,7 +160,7 @@ describe 'dehydrated job runner behavior' do
     expect(status_for(sandbox, fqdn, dn)['statuscode']).to eq(0)
   end
 
-  it 'keeps the stored CSR when the configuration changed' do
+  it 'signs the new CSR when the configuration and the CSR changed together' do
     sandbox.fake_dehydrated(sign_exit: 1)
     sandbox.add_request(fqdn: fqdn, domain: dn, csr_pem: csr_pem, sans: [dn, "www.#{dn}"])
     sandbox.register_account
@@ -178,10 +178,13 @@ describe 'dehydrated job runner behavior' do
 
     stdout, _stderr, = sandbox.run(env: info_env)
 
-    expect(stdout).to include("#{tag} requesting certificate: configuration changed: subject_alternative_names")
-    expect(sandbox.file(dn, '.csr')).to eq(stored_csr)
-    expect(File.exist?(File.join(base, "#{dn}.crt"))).to be(true)
-    expect(File.exist?(File.join(base, "#{dn}_ca.pem"))).to be(true)
+    expect(stdout).to include(
+      "#{tag} requesting certificate: configuration changed: subject_alternative_names, CSR changed",
+    )
+    expect(sandbox.signed_csr).to eq(csr_pem)
+    expect(sandbox.file(dn, '.csr')).to eq(csr_pem)
+    expect(File.exist?(File.join(base, "#{dn}.crt"))).to be(false)
+    expect(File.exist?(File.join(base, "#{dn}_ca.pem"))).to be(false)
     expect(status_for(sandbox, fqdn, dn)['error_message']).to eq('CSR signing failed')
   end
 
