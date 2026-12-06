@@ -1,6 +1,6 @@
 # Change log
 
-## [3.0.0](https://github.com/bzed/bzed-dehydrated/tree/3.0.0) (unreleased)
+## [3.0.0](https://github.com/bzed/bzed-dehydrated/tree/3.0.0) (2026-12-06)
 
 [Full Changelog](https://github.com/bzed/bzed-dehydrated/compare/2.0.3...3.0.0)
 
