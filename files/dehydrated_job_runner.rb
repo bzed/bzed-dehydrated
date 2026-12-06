@@ -73,7 +73,10 @@ def configure_logging(argv, env = ENV)
   debug = !argv.delete('--debug').nil?
   configured = env['DEHYDRATED_LOG_LEVEL']
   level = parse_log_level(configured)
-  RunnerLog.logger = build_logger(level: debug ? Logger::DEBUG : (level || Logger::INFO))
+  RunnerLog.logger = build_logger(
+    level: debug ? Logger::DEBUG : (level || Logger::INFO),
+    journald: env.key?('JOURNAL_STREAM'),
+  )
 
   warning = "invalid DEHYDRATED_LOG_LEVEL #{configured.inspect}, using info"
   log.warn(warning) if !debug && !configured.nil? && level.nil?
