@@ -59,6 +59,10 @@ Changes:
 - Fix the job runner crashing (or running the domain validation hook without
   arguments) when `dehydrated_domain_validation_hook_script` was used (broken
   since 2.0.3); the hook now gets the domain names as arguments.
+- Fix the dehydrated host signing the previously stored CSR when the
+  certificate's SANs (or CA/dn) and its CSR changed in the same run: the
+  issued certificate carried the old names and a second one was requested a
+  run later ([#49](https://github.com/bzed/bzed-dehydrated/issues/49)).
 - Supported operating systems updated to non-EOL releases: Debian 12/13,
   Ubuntu 22.04/24.04, RHEL 8/9/10, CentOS Stream 9/10, AlmaLinux/Rocky/Oracle
   Linux 8/9, SLES 15, Windows Server 2016/2019/2022 and Windows 11.

@@ -91,6 +91,7 @@ class JobRunnerSandbox
       require 'openssl'
 
       CALLS = #{calls_file.inspect}
+      SIGNED_CSR = #{signed_csr_file.inspect}
       SIGN_CERTS = #{sign_certs}
       REGISTER_EXIT = #{register_exit}
       SIGN_EXIT = #{sign_exit}
@@ -100,6 +101,7 @@ class JobRunnerSandbox
       exit REGISTER_EXIT if ARGV.include?('--register')
 
       if ARGV.include?('--signcsr')
+        File.write(SIGNED_CSR, File.read(ARGV[ARGV.index('--signcsr') + 1]))
         exit SIGN_EXIT unless SIGN_EXIT.zero?
 
         key = OpenSSL::PKey::EC.generate('secp384r1')
@@ -136,6 +138,11 @@ class JobRunnerSandbox
     return [] unless File.exist?(calls_file)
 
     File.readlines(calls_file, chomp: true)
+  end
+
+  # content of the CSR file the last --signcsr call was given
+  def signed_csr
+    File.read(signed_csr_file) if File.exist?(signed_csr_file)
   end
 
   def status
@@ -253,5 +260,9 @@ class JobRunnerSandbox
 
   def calls_file
     File.join(root, 'calls.log')
+  end
+
+  def signed_csr_file
+    File.join(root, 'signed.csr')
   end
 end
