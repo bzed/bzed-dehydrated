@@ -39,6 +39,10 @@ jobs:
             codename: trixie
     env:
       BUNDLE_WITHOUT: development:system_tests:release
+      # The agent's rubygems installs gem executables outside the bundle's
+      # view, so `bundle exec rspec` finds no rspec; a bundle path keeps the
+      # gems and their executables together.
+      BUNDLE_PATH: vendor/bundle
       JOB_RUNNER_RUBY: /opt/puppetlabs/puppet/bin/ruby
       # Without a UTF-8 locale the facterdb data cannot be loaded and the
       # specs fail in spec_helper before a single example runs.
