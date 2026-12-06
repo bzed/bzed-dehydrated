@@ -8,7 +8,7 @@ require 'openssl'
 require 'json'
 
 Puppet::Type.type(:dehydrated_fingerprint).provide(:openssl) do
-  desc 'Manages private key fingerprints for dehydrated with OpenSSL'
+  desc 'Manages the fingerprint files of private keys with OpenSSL.'
 
   def self.dirname(resource)
     resource[:path].dirname

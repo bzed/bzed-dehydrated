@@ -1,10 +1,11 @@
-# @summary Deploy requests.json file on dehydrated host
+# @summary Creates the requests.json file on the dehydrated host.
 #
-# We collect all request information from puppetdb, clean, enrich and merge it
-# to create requests.json on the dehydrated host
+# The class collects all request data from PuppetDB, cleans and merges it, and
+# writes the result into requests.json.
+# A request for a `letsencrypt_ca` that is not in `letsencrypt_cas` is skipped,
+# and the class logs a warning for it.
 #
-# @example
-#   include dehydrated::setup::requests
+# @api private
 class dehydrated::setup::requests {
   assert_private()
 

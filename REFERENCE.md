@@ -8,73 +8,74 @@
 
 #### Public Classes
 
-* [`dehydrated`](#dehydrated): Base class to define necessary variables and include setup classes.
-* [`dehydrated::params`](#dehydrated--params): A short summary of the purpose of this class
-* [`dehydrated::setup::requests`](#dehydrated--setup--requests): Deploy requests.json file on dehydrated host
+* [`dehydrated`](#dehydrated): Base class that sets the default values and includes the setup classes.
 
 #### Private Classes
 
-* `dehydrated::setup`: Setup required files and folders. Don't include/call this class.
-* `dehydrated::setup::dehydrated_host`: setup dehydrated and users/groups for it
+* `dehydrated::params`: Sets the default values of the dehydrated class parameters.
+* `dehydrated::setup`: Creates the files and folders for keys, CSRs and certificates.
+* `dehydrated::setup::dehydrated_host`: Sets up dehydrated, its users and its groups on the dehydrated host.
+* `dehydrated::setup::requests`: Creates the requests.json file on the dehydrated host.
 
 ### Defined types
 
 #### Public Defined types
 
-* [`dehydrated::certificate`](#dehydrated--certificate): Creates key & csr and request the certificate.
-* [`dehydrated::certificate::deploy`](#dehydrated--certificate--deploy): Deploy collected certificate and CA files.
+* [`dehydrated::certificate`](#dehydrated--certificate): Creates a key and a CSR and requests the certificate.
+* [`dehydrated::certificate::deploy`](#dehydrated--certificate--deploy): Deploys the certificate and the CA files that the module collected.
 
 #### Private Defined types
 
-* `dehydrated::certificate::collect`: A short summary of the purpose of this defined type.
-* `dehydrated::certificate::csr`: Creates a key file with CSR
-* `dehydrated::certificate::dh`: Create the DH params file.
-* `dehydrated::certificate::request`: Prepare everything to request a certifificate for our CSRs.
-* `dehydrated::certificate::transfer`: Transfer crt/ca files.
+* `dehydrated::certificate::collect`: Collects the certificate and CA file of a request and exports them.
+* `dehydrated::certificate::csr`: Creates the key and the CSR.
+* `dehydrated::certificate::dh`: Creates the DH params file of a certificate.
+* `dehydrated::certificate::request`: Creates the exported request resource for a CSR.
+* `dehydrated::certificate::transfer`: Transfers the certificate and the CA file as an exported resource.
 
 ### Resource types
 
-* [`dehydrated_csr`](#dehydrated_csr): CSRs for dehydrated
-* [`dehydrated_dhparam`](#dehydrated_dhparam): DH params for dehydrated
-* [`dehydrated_fingerprint`](#dehydrated_fingerprint): Create a fingerprint file key for a private key file.
-* [`dehydrated_key`](#dehydrated_key): Create a private key for dehydrated.
-* [`dehydrated_pfx`](#dehydrated_pfx): pkcs12 / pfx files for dehydrated
+* [`dehydrated_csr`](#dehydrated_csr): Manages certificate signing requests (CSRs) for dehydrated.
+* [`dehydrated_dhparam`](#dehydrated_dhparam): Manages Diffie-Hellman parameter files for dehydrated.
+* [`dehydrated_fingerprint`](#dehydrated_fingerprint): Stores the SHA256 fingerprint of the public key that belongs to a private key in a JSON file.
+* [`dehydrated_key`](#dehydrated_key): Manages a private key for dehydrated.
+* [`dehydrated_pfx`](#dehydrated_pfx): Manages PKCS12 (pfx) files for dehydrated.
 
 ### Functions
 
-* [`dehydrated::file`](#dehydrated--file): Returns the contents of a file - or nil if the file does not exist. based on file.rb from puppet.
+* [`dehydrated::file`](#dehydrated--file): Returns the content of a file, or `nil` when the file does not exist. Based on the Puppet `file` function.
 
 ### Data types
 
-* [`Dehydrated::Algorithm`](#Dehydrated--Algorithm): Key algorithms supported by this module. prime256v1 (ECDSA P-256) is not accepted anymore, see CHANGELOG.md.
-* [`Dehydrated::CRT`](#Dehydrated--CRT): PEM Certificate
-* [`Dehydrated::CSR`](#Dehydrated--CSR): PEM CSR
-* [`Dehydrated::Challengetype`](#Dehydrated--Challengetype): Valid challenge types for letsencrypt
-* [`Dehydrated::DN`](#Dehydrated--DN): what we can request certificates for.
-* [`Dehydrated::Email`](#Dehydrated--Email): match an email address
-* [`Dehydrated::GitSSHUrl`](#Dehydrated--GitSSHUrl): Match ssh URLs for git
-* [`Dehydrated::GitUrl`](#Dehydrated--GitUrl): a type that hopefully matches all possible git urls.
-* [`Dehydrated::Hook`](#Dehydrated--Hook): Match a filename for a hook, don not follow paths.
-* [`Dehydrated::WildcardDN`](#Dehydrated--WildcardDN): based on Stdlib::Fqdn lint:ignore:140chars
+* [`Dehydrated::Algorithm`](#Dehydrated--Algorithm): The key algorithms that this module supports. The value `prime256v1` (ECDSA P-256) is not accepted. See CHANGELOG.md.
+* [`Dehydrated::CRT`](#Dehydrated--CRT): A PEM encoded certificate.
+* [`Dehydrated::CSR`](#Dehydrated--CSR): A PEM encoded certificate signing request (CSR).
+* [`Dehydrated::Challengetype`](#Dehydrated--Challengetype): The ACME challenge types that dehydrated supports.
+* [`Dehydrated::DN`](#Dehydrated--DN): A domain name to request a certificate for. Use a fully qualified domain name, or a wildcard name such as `*.example.com`.
+* [`Dehydrated::Email`](#Dehydrated--Email): A string that has the form of an email address, for example `admin@example.com`.
+* [`Dehydrated::GitSSHUrl`](#Dehydrated--GitSSHUrl): An SSH URL for Git, for example `git@github.com:dehydrated-io/dehydrated.git`.
+* [`Dehydrated::GitUrl`](#Dehydrated--GitUrl): The URL of the dehydrated Git repository. Use an SSH URL, an HTTP URL, or an absolute path.
+* [`Dehydrated::Hook`](#Dehydrated--Hook): The file name of a hook script. Use a file name only: the pattern rejects the slash and the backslash.
+* [`Dehydrated::WildcardDN`](#Dehydrated--WildcardDN): A wildcard domain name, based on `Stdlib::Fqdn`, for example `*.example.com`. lint:ignore:140chars
 
 ## Classes
 
 ### <a name="dehydrated"></a>`dehydrated`
 
-Base class to setup the letsencrypt certificate handling
-with dehydrated.
+Base class for the certificate handling with dehydrated.
+
+The class sets the default values and includes the setup classes. Use
+`dehydrated::certificate` to request a certificate.
 
 #### Examples
 
 #####
 
 ```puppet
-# should be sufficient in most cases.
+# This is sufficient in most cases.
 include dehydrated
 
-# if you are "upgrading" from bzed-letsencrypt,
-# you might want to use these options to stay
-# compatible with the old group/directory:
+# To upgrade from bzed-letsencrypt, use these options to stay
+# compatible with the old group and directory:
 class { 'dehydrated' :
   group    => 'letsencrypt',
   base_dir => '/etc/letsencrypt',
@@ -133,11 +134,9 @@ The following parameters are available in the `dehydrated` class:
 
 Data type: `Stdlib::Absolutepath`
 
-The base directory where keys/csr/certs are stored.
-Defaults to:
-- on $::os['family']=='Debian': /etc/dehydrated
-- on other Linux/Unix systems: /etc/pki/dehydrated
-- on windows: C:\LE_certs.
+Directory where the module stores the keys, the CSRs and the certificates.
+Defaults to `/etc/dehydrated` on Debian, to `/etc/pki/dehydrated` on other
+Linux and Unix systems, and to `C:/LE_certs` on Windows.
 
 Default value: `$dehydrated::params::base_dir`
 
@@ -145,7 +144,8 @@ Default value: `$dehydrated::params::base_dir`
 
 Data type: `Stdlib::Absolutepath`
 
-The directory where certificates are stored. Defaults to ${base_dir}/certs
+Directory where the module stores the certificates.
+Defaults to `${base_dir}/certs`.
 
 Default value: `join([$base_dir, 'certs'], $dehydrated::params::path_seperator)`
 
@@ -153,7 +153,8 @@ Default value: `join([$base_dir, 'certs'], $dehydrated::params::path_seperator)`
 
 Data type: `Stdlib::Absolutepath`
 
-The directory where CSRs are stored. Defaults to ${base_dir}/csr
+Directory where the module stores the CSRs.
+Defaults to `${base_dir}/csr`.
 
 Default value: `join([$base_dir, 'csr'], $dehydrated::params::path_seperator)`
 
@@ -161,7 +162,8 @@ Default value: `join([$base_dir, 'csr'], $dehydrated::params::path_seperator)`
 
 Data type: `Stdlib::Absolutepath`
 
-The directory where pricate keys are stored. Defaults to ${base_dir}/private
+Directory where the module stores the private keys.
+Defaults to `${base_dir}/private`.
 
 Default value: `join([$base_dir, 'private'], $dehydrated::params::path_seperator)`
 
@@ -169,8 +171,9 @@ Default value: `join([$base_dir, 'private'], $dehydrated::params::path_seperator
 
 Data type: `String`
 
-Linux: The user who owns the files in /etc/dehydrated.
-Windows: The user who owns the files in C:\LE_Certs. Needs to be specified!
+The owner of the files in `base_dir`.
+On Linux it defaults to the user that runs the Puppet agent.
+On Windows you must set it.
 
 Default value: `$dehydrated::params::user`
 
@@ -178,9 +181,11 @@ Default value: `$dehydrated::params::user`
 
 Data type: `String`
 
-Linux: The group which owns the files in /etc/dehydrated.
-  If you have a non-root process which needs to access private keys, add its user to this group.
-Windows: The group which owns the files in C:\LE_Certs. Needs to be specified!
+The group that owns the files in `base_dir`.
+On Linux it defaults to `dehydrated` when the agent runs as root, and to the
+Puppet group otherwise. Add a non-root process to this group to give it
+access to the private keys.
+On Windows you must set it.
 
 Default value: `$dehydrated::params::group`
 
@@ -188,7 +193,10 @@ Default value: `$dehydrated::params::group`
 
 Data type: `Optional[String]`
 
-User to run the dehydrated script as. Only used on the host that actually requests certificates.
+The user that runs the dehydrated script.
+Only used on the dehydrated host.
+Defaults to `dehydrated` when the agent runs as root, and to the agent user
+otherwise.
 
 Default value: `$dehydrated::params::dehydrated_user`
 
@@ -196,7 +204,9 @@ Default value: `$dehydrated::params::dehydrated_user`
 
 Data type: `Optional[String]`
 
-Group to run the dehydrated script as. Only used on the host that actually requests certificates.
+The group that runs the dehydrated script.
+Only used on the dehydrated host.
+Defaults to the value of `group`.
 
 Default value: `$dehydrated::params::dehydrated_group`
 
@@ -204,10 +214,9 @@ Default value: `$dehydrated::params::dehydrated_group`
 
 Data type: `String`
 
-Let’s Encrypt CA to use. Defaults to v2-production. See the letsencrypt_cas parameter for a way
-to specify your own Let’s Encrypt / ACME compatible CA. This configures the default CA to use, but
-You can actually define different CAs for each certificate, see the dehydrated::certificate
-define for details.
+The Let's Encrypt CA to use. Defaults to `v2-production`.
+Set `letsencrypt_cas` to add your own ACME compatible CA.
+Use `dehydrated::certificate` to set a different CA for one certificate.
 
 Default value: `$dehydrated::params::letsencrypt_ca`
 
@@ -215,8 +224,9 @@ Default value: `$dehydrated::params::letsencrypt_ca`
 
 Data type: `Hash`
 
-Hash with the definitions of the official testing and production Let’s Encrypt CAs this
-puppet module was tested against.
+Hash with the definitions of the ACME compatible CAs that this module
+supports. It contains the URL and the hash of the `v2-production` and the
+`v2-staging` Let's Encrypt CA. Add your own CA here.
 
 Default value: `$dehydrated::params::letsencrypt_cas`
 
@@ -224,8 +234,7 @@ Default value: `$dehydrated::params::letsencrypt_cas`
 
 Data type: `Integer[2048]`
 
-Default size of the DH params we should generate. Defaults to 2048,
-must be >= 2048.
+Size of the DH params in bits. Must be 2048 or more. Defaults to 2048.
 
 Default value: `$dehydrated::params::dh_param_size`
 
@@ -233,8 +242,9 @@ Default value: `$dehydrated::params::dh_param_size`
 
 Data type: `Dehydrated::Challengetype`
 
-Default challengetype to use. Defaults to 'dns-01'. You can specify a different
-challengetype for each certificate, see dehydrated::certificate.
+Default challenge type. Supported: `http-01`, `dns-01` and `tls-alpn-01`.
+Defaults to `dns-01`.
+Use `dehydrated::certificate` to set a different type for one certificate.
 
 Default value: `$dehydrated::params::challengetype`
 
@@ -242,10 +252,11 @@ Default value: `$dehydrated::params::challengetype`
 
 Data type: `Dehydrated::Algorithm`
 
-Default algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
-prime256v1 (ECDSA P-256) is not supported anymore.
-Defaults to rsa. You can specify a different algorithm for each certificate,
-see dehydrated::certificate.
+Default key algorithm or elliptic curve. Supported: `rsa` and `secp384r1`.
+`prime256v1` (ECDSA P-256) is not supported.
+Defaults to `rsa`.
+Use `dehydrated::certificate` to set a different algorithm for one
+certificate.
 
 Default value: `$dehydrated::params::algorithm`
 
@@ -253,9 +264,9 @@ Default value: `$dehydrated::params::algorithm`
 
 Data type: `Integer[3072]`
 
-Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
-Must be >= 3072, defaults to 3072.
-You can specify a different size for each certificate; see dehydrated::certificate.
+Size of a new RSA key in bits. Only used if `algorithm` is `rsa`.
+Must be 3072 or more. Defaults to 3072.
+Use `dehydrated::certificate` to set a different size for one certificate.
 
 Default value: `$dehydrated::params::key_size`
 
@@ -263,8 +274,9 @@ Default value: `$dehydrated::params::key_size`
 
 Data type: `Stdlib::Absolutepath`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host. Path where the dehydrated
-script and configurations/csrs are being stored. Defaults to '/opt/dehydrated'.
+Only used on the dehydrated host.
+Path where the module stores the dehydrated script and the configuration.
+Defaults to `/opt/dehydrated`.
 
 Default value: `$dehydrated::params::dehydrated_base_dir`
 
@@ -272,9 +284,9 @@ Default value: `$dehydrated::params::dehydrated_base_dir`
 
 Data type: `Stdlib::Absolutepath`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-Path where the dehydrated script is being checkout out into using git.
-Defaults to ${dehydrated_base_dir}/dehydrated.
+Only used on the dehydrated host.
+Path where git checks out the dehydrated script.
+Defaults to `${dehydrated_base_dir}/dehydrated`.
 
 Default value: `"${dehydrated_base_dir}/dehydrated"`
 
@@ -282,9 +294,9 @@ Default value: `"${dehydrated_base_dir}/dehydrated"`
 
 Data type: `String`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-Version of the dehydrated script we want to use.
-Change it on your own risk.
+Only used on the dehydrated host.
+Version of the dehydrated script to use. Defaults to `v0.7.2`.
+Change it at your own risk.
 
 Default value: `$dehydrated::params::dehydrated_git_tag`
 
@@ -292,9 +304,10 @@ Default value: `$dehydrated::params::dehydrated_git_tag`
 
 Data type: `Dehydrated::GitUrl`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-Git url to clone dehydrated from. If you have an internal mirror/version, you can override
-the default github url here.
+Only used on the dehydrated host.
+Git URL to clone dehydrated from.
+Defaults to `https://github.com/dehydrated-io/dehydrated.git`.
+Set it to use an internal mirror.
 
 Default value: `$dehydrated::params::dehydrated_git_url`
 
@@ -302,12 +315,11 @@ Default value: `$dehydrated::params::dehydrated_git_url`
 
 Data type: `Stdlib::Fqdn`
 
-Default setting for the host you want to request the certificates on.
-Required on that host, on all others it is used as default for certificates requested
-via dehydrated::certificate. You can specify a different dehydrated_host on each
-certificate if you want to.
-If $trusted['certname'] == $dehydrated::dehydrated_host, dehydrated will be installed
-and the certificate request cronjob will be setup.
+The host that requests the certificates. Set it on that host.
+On all other hosts it is the default for `dehydrated::certificate`.
+You can set a different host for each certificate.
+When `$trusted['certname']` matches this value, the class installs dehydrated
+and sets up the timer that requests the certificates.
 
 Default value: `$dehydrated::params::dehydrated_host`
 
@@ -315,8 +327,9 @@ Default value: `$dehydrated::params::dehydrated_host`
 
 Data type: `Stdlib::Absolutepath`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-Path where requests that need to be handled are being stored.
+Only used on the dehydrated host.
+Directory where the module stores the requests to handle.
+Defaults to `${dehydrated_base_dir}/requests`.
 
 Default value: `"${dehydrated_base_dir}/requests"`
 
@@ -324,7 +337,9 @@ Default value: `"${dehydrated_base_dir}/requests"`
 
 Data type: `Stdlib::Absolutepath`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Only used on the dehydrated host.
+Directory where the hook scripts must live.
+Defaults to `${dehydrated_base_dir}/hooks`.
 
 Default value: `"${dehydrated_base_dir}/hooks"`
 
@@ -332,7 +347,9 @@ Default value: `"${dehydrated_base_dir}/hooks"`
 
 Data type: `Stdlib::Absolutepath`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Only used on the dehydrated host.
+JSON file with the merged configuration of all requests.
+Defaults to `${dehydrated_base_dir}/requests.json`.
 
 Default value: `"${dehydrated_base_dir}/requests.json"`
 
@@ -340,7 +357,9 @@ Default value: `"${dehydrated_base_dir}/requests.json"`
 
 Data type: `Stdlib::Absolutepath`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Only used on the dehydrated host.
+Directory that serves the tokens of the `http-01` challenge.
+Defaults to `${dehydrated_base_dir}/acme-challenges`.
 
 Default value: `"${dehydrated_base_dir}/acme-challenges"`
 
@@ -348,7 +367,9 @@ Default value: `"${dehydrated_base_dir}/acme-challenges"`
 
 Data type: `Stdlib::Absolutepath`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Only used on the dehydrated host.
+Directory for the certificates of the `tls-alpn-01` challenge.
+Defaults to `${dehydrated_base_dir}/alpn-certs`.
 
 Default value: `"${dehydrated_base_dir}/alpn-certs"`
 
@@ -356,7 +377,8 @@ Default value: `"${dehydrated_base_dir}/alpn-certs"`
 
 Data type: `Array`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Only used on the dehydrated host.
+Packages to install on the dehydrated host. Defaults to `['jq']`.
 
 Default value: `$dehydrated::params::dehydrated_host_packages`
 
@@ -364,7 +386,9 @@ Default value: `$dehydrated::params::dehydrated_host_packages`
 
 Data type: `Hash`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Only used on the dehydrated host.
+Hash of environment variables for dehydrated, for the hook and for the domain
+validation hook. Empty by default.
 
 Default value: `$dehydrated::params::dehydrated_environment`
 
@@ -372,9 +396,10 @@ Default value: `$dehydrated::params::dehydrated_environment`
 
 Data type: `Enum['debug', 'info', 'warning', 'error']`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-Log level of the dehydrated job runner, passed to it in DEHYDRATED_LOG_LEVEL.
-Supported: debug, info, warning, error. Defaults to 'info'.
+Only used on the dehydrated host.
+Log level of the dehydrated job runner. The systemd unit passes it in
+`DEHYDRATED_LOG_LEVEL`.
+Supported: `debug`, `info`, `warning` and `error`. Defaults to `info`.
 
 Default value: `'info'`
 
@@ -382,10 +407,10 @@ Default value: `'info'`
 
 Data type: `Stdlib::Absolutepath`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-Ruby interpreter used to run the dehydrated job runner. Defaults to
-'/opt/puppetlabs/puppet/bin/ruby' when the agent runs from a
-puppetlabs/openvox installation, '/usr/bin/ruby' otherwise.
+Only used on the dehydrated host.
+Ruby interpreter for the dehydrated job runner.
+Defaults to `/opt/puppetlabs/puppet/bin/ruby` when the agent runs from a
+puppetlabs/openvox installation, and to `/usr/bin/ruby` otherwise.
 
 Default value: `$dehydrated::params::job_runner_ruby`
 
@@ -393,7 +418,11 @@ Default value: `$dehydrated::params::job_runner_ruby`
 
 Data type: `Optional[Dehydrated::Hook]`
 
-Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+Only used on the dehydrated host.
+Name of the hook script that runs before dehydrated starts.
+The script must live in `dehydrated_hooks_dir`.
+Use it to check that you are allowed to request a certificate for a domain.
+Defaults to undef, which runs no validation hook.
 
 Default value: `$dehydrated::params::dehydrated_domain_validation_hook`
 
@@ -401,8 +430,9 @@ Default value: `$dehydrated::params::dehydrated_domain_validation_hook`
 
 Data type: `Dehydrated::Hook`
 
-Name of the hook script dehydrated will use to validate the authorization request. The hook script
-must live in the $dehydrated_hooks_dir on $dehydrated::dehydrated_host.
+Name of the hook script that dehydrated uses to validate the authorization
+request. The script must live in `dehydrated_hooks_dir` on the dehydrated
+host. Defaults to `${challengetype}.sh`.
 
 Default value: `"${challengetype}.sh"`
 
@@ -410,7 +440,8 @@ Default value: `"${challengetype}.sh"`
 
 Data type: `Boolean`
 
-Create one ACME account per puppet client (true; the default), or one account globally.
+Create one ACME account for each Puppet client (`true`, the default), or one
+account for all clients.
 
 Default value: `true`
 
@@ -418,7 +449,9 @@ Default value: `true`
 
 Data type: `Stdlib::Absolutepath`
 
-File the dehydrated job runner will dump its status into. Pretty printed JSON.
+Only used on the dehydrated host.
+File where the job runner writes its status as pretty printed JSON.
+Defaults to `${dehydrated_base_dir}/status.json`.
 
 Default value: `"${dehydrated_base_dir}/status.json"`
 
@@ -426,7 +459,11 @@ Default value: `"${dehydrated_base_dir}/status.json"`
 
 Data type: `Stdlib::Absolutepath`
 
-Status file for monitoring with check_statusfile, see README.md for details.
+Only used on the dehydrated host.
+Status file for monitoring with check_statusfile. It contains `OK` or
+`CRITICAL` and a summary of the results.
+Defaults to `${dehydrated_base_dir}/monitoring.status`.
+See README.md for details.
 
 Default value: `"${dehydrated_base_dir}/monitoring.status"`
 
@@ -434,7 +471,9 @@ Default value: `"${dehydrated_base_dir}/monitoring.status"`
 
 Data type: `Boolean`
 
-Create $dehydrated_user/$dehydrated_group and $user/$group if necessary.
+Create `dehydrated_user`/`dehydrated_group` and `user`/`group` when
+necessary. Defaults to `true` when the agent runs as root on Linux, and to
+`false` otherwise.
 
 Default value: `$dehydrated::params::manage_user`
 
@@ -442,8 +481,9 @@ Default value: `$dehydrated::params::manage_user`
 
 Data type: `Boolean`
 
-Install required packages using ensure_packages?
-Should be safe to leave enabled in most cases.
+Install the packages in `packages` and in `pki_packages`.
+Defaults to `true` on Linux and to `false` on Windows.
+It is safe to keep it enabled.
 
 Default value: `$dehydrated::params::manage_packages`
 
@@ -451,7 +491,8 @@ Default value: `$dehydrated::params::manage_packages`
 
 Data type: `Array`
 
-Required packages to create /etc/pki. Not really used yet.
+Packages to install to create `/etc/pki`. Defaults to an empty array, so no
+package is installed.
 
 Default value: `$dehydrated::params::pki_packages`
 
@@ -459,8 +500,9 @@ Default value: `$dehydrated::params::pki_packages`
 
 Data type: `Array`
 
-The list of packages we actually need to install to make this module work properly.
-You are free to modify this list if you need to.
+Packages to install for this module.
+Defaults to `['git', 'openssl']` on Linux and to an empty array on Windows.
+Add more packages when you need them.
 
 Default value: `$dehydrated::params::packages`
 
@@ -468,14 +510,13 @@ Default value: `$dehydrated::params::packages`
 
 Data type: `Array[Variant[Dehydrated::DN, Tuple[Dehydrated::DN, Array[Dehydrated::DN]]]]`
 
-Allows to request certificates instead of using dehydrated::certificate.
-The puppet definition of this rather complex parameter is
+Requests certificates without `dehydrated::certificate`.
+The type is
     Array[Variant[Dehydrated::DN, Tuple[Dehydrated::DN, Array[Dehydrated::DN]]]]
-So basically, you need to specify an Array. Contents are either a
-- distinguished name
-- tuple with [distinguished name, array of distinguished names]
-The first case requests a default certificate. The tuple version will request a
-SAN certificate.
+Each entry is a distinguished name or a tuple of a distinguished name and an
+array of subject alternative names.
+A single name requests a default certificate.
+A tuple requests a SAN certificate.
 
 Default value: `[]`
 
@@ -483,8 +524,9 @@ Default value: `[]`
 
 Data type: `Boolean`
 
-Create PKCS12 container with key, certificate and ca certificates.
-Defaults to true on windows, to false on all other OS.
+Create a PKCS12 container with the key, the certificate and the CA
+certificates.
+Defaults to `true` on Windows and to `false` on all other systems.
 
 Default value: `$dehydrated::params::build_pfx_files`
 
@@ -492,7 +534,9 @@ Default value: `$dehydrated::params::build_pfx_files`
 
 Data type: `Optional[String]`
 
-Preferred dehydrated CA chain to use
+Preferred CA chain of the certificate.
+The module writes it as `PREFERRED_CHAIN` into the dehydrated configuration.
+Defaults to undef, which sets no preferred chain.
 
 Default value: `$dehydrated::params::preferred_chain`
 
@@ -500,9 +544,9 @@ Default value: `$dehydrated::params::preferred_chain`
 
 Data type: `Optional[String]`
 
-The MAC algorithm to use for PKCS12 files, e.g. `sha1`, `sha256`.
+The MAC algorithm for PKCS12 files, for example `sha1` or `sha256`.
 Defaults to `undef`, which uses the OpenSSL default.
-Specifying `sha1` can be necessary for compatibility with older systems.
+Set `sha1` if you need compatibility with older systems.
 
 Default value: `undef`
 
@@ -510,8 +554,8 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-The certificate encryption algorithm for PKCS12 files, e.g. `AES-256-CBC`.
-Defaults to `undef`, which uses the OpenSSL default.
+The certificate encryption algorithm for PKCS12 files, for example
+`AES-256-CBC`. Defaults to `undef`, which uses the OpenSSL default.
 
 Default value: `undef`
 
@@ -519,51 +563,24 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-The private key encryption algorithm for PKCS12 files, e.g. `AES-256-CBC`.
-Defaults to `undef`, which uses the OpenSSL default.
+The private key encryption algorithm for PKCS12 files, for example
+`AES-256-CBC`. Defaults to `undef`, which uses the OpenSSL default.
 
 Default value: `undef`
-
-### <a name="dehydrated--params"></a>`dehydrated::params`
-
-A description of what this class does
-
-#### Examples
-
-#####
-
-```puppet
-include dehydrated::params
-```
-
-### <a name="dehydrated--setup--requests"></a>`dehydrated::setup::requests`
-
-We collect all request information from puppetdb, clean, enrich and merge it
-to create requests.json on the dehydrated host
-
-#### Examples
-
-#####
-
-```puppet
-include dehydrated::setup::requests
-```
 
 ## Defined types
 
 ### <a name="dehydrated--certificate"></a>`dehydrated::certificate`
 
-Triggers key and csr generation and requests the certificate
-via the host configured in $dehydrated_host.
-This is the main defined type to use if you want to have a
-certificate. Together with the defaults in the dehydrated
-class you should have everything to make requesting certificates
-possible. Especially the dehydrated::certificate::* types do not
-have a public API and can change without warning. Don't rely on
-them.
-Dehydrated::Certificate[$dn] is also what you want to use to
-subscribe to if you want to restart services after certificates
-have been installed/updated.
+Creates the key and the CSR of a certificate and requests the certificate on
+the host in `dehydrated_host`.
+
+Use this defined type to request a certificate. The defaults of the
+`dehydrated` class usually give you all that you need.
+The other `dehydrated::certificate::*` defined types are private and can change
+without warning. Do not use them.
+Subscribe a service to `Dehydrated::Certificate[$dn]` to restart or reload it
+after the module installs or updates a certificate.
 
 #### Examples
 
@@ -597,8 +614,8 @@ The following parameters are available in the `dehydrated::certificate` defined 
 
 Data type: `Enum['present', 'absent']`
 
-present / absent. Defaults to present. absent removes all
-files related to this certificate.
+Set to `absent` to remove all files of this certificate.
+Defaults to `present`.
 
 Default value: `'present'`
 
@@ -606,8 +623,7 @@ Default value: `'present'`
 
 Data type: `Dehydrated::DN`
 
-The main distinguished name to use for the certificate.
-Defaults to $name.
+The main distinguished name of the certificate. Defaults to `$name`.
 
 Default value: `$name`
 
@@ -616,8 +632,8 @@ Default value: `$name`
 Data type: `String`
 
 The base part of the filename of all related files.
-For wildcard certificates the * is replaced by _wildcard_.
-Feel free to use whatever a valid filename is.
+The module replaces the `*` of a wildcard certificate with `_wildcard_`.
+Defaults to the `dn` with that replacement.
 
 Default value: `regsubst($dn, '^\*', '_wildcard_')`
 
@@ -625,8 +641,8 @@ Default value: `regsubst($dn, '^\*', '_wildcard_')`
 
 Data type: `Array[Dehydrated::DN]`
 
-To request a SAN certificate, pass an array with the
-alternative names here. The main $dn will be added automatically.
+Array of alternative names to request a SAN certificate.
+The module adds `dn` to the array.
 
 Default value: `[]`
 
@@ -634,9 +650,9 @@ Default value: `[]`
 
 Data type: `Dehydrated::Challengetype`
 
-Default challengetype to use. Defaults to $dehydrated::challengetype,
-which defaults to 'dns-01'. You can specify a different
-challengetype for each certificate here.
+The challenge type of this certificate.
+Supported: `http-01`, `dns-01` and `tls-alpn-01`.
+Defaults to `$dehydrated::challengetype`, which defaults to `dns-01`.
 
 Default value: `$dehydrated::challengetype`
 
@@ -644,10 +660,10 @@ Default value: `$dehydrated::challengetype`
 
 Data type: `Dehydrated::Algorithm`
 
-Algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
-prime256v1 (ECDSA P-256) is not supported anymore.
-Defaults to $dehydrated::algorithm, which defaults to 'rsa'.
-You can specify a different algorithm for each certificate here.
+The key algorithm or elliptic curve of this certificate.
+Supported: `rsa` and `secp384r1`.
+`prime256v1` (ECDSA P-256) is not supported.
+Defaults to `$dehydrated::algorithm`, which defaults to `rsa`.
 
 Default value: `$dehydrated::algorithm`
 
@@ -655,10 +671,11 @@ Default value: `$dehydrated::algorithm`
 
 Data type: `Integer[3072]`
 
-Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
-Must be >= 3072. Existing keys below 3072 bits or using P-256 are
-rotated automatically: weak EC keys always become secp384r1 keys,
-weak RSA keys use the configured algorithm and key_size.
+Size of a new RSA key in bits. Only used if `algorithm` is `rsa`.
+Must be 3072 or more.
+The module rotates existing keys below 3072 bits or with P-256: weak EC keys
+become `secp384r1` keys, weak RSA keys use the configured `algorithm` and
+`key_size`.
 
 Default value: `$dehydrated::key_size`
 
@@ -666,9 +683,8 @@ Default value: `$dehydrated::key_size`
 
 Data type: `Integer[2048]`
 
-Size of the DH params we should generate. Defaults to
-$dehydrated::dh_param_size, which defaults to 2048. You can specify a
-different DH param size (>= 2048) for each certificate here.
+Size of the DH params in bits. Must be 2048 or more.
+Defaults to `$dehydrated::dh_param_size`, which defaults to 2048.
 
 Default value: `$dehydrated::dh_param_size`
 
@@ -676,9 +692,8 @@ Default value: `$dehydrated::dh_param_size`
 
 Data type: `Stdlib::Fqdn`
 
-$trusted['certname'] of the host which is responsible to request the
-certificates from the Let's Encrypt CA. Defaults to
-$dehydrated::dehydrated_host where you can configure your default.
+The value of `$trusted['certname']` of the host that requests the certificates
+from the CA. Defaults to `$dehydrated::dehydrated_host`.
 
 Default value: `$dehydrated::dehydrated_host`
 
@@ -686,10 +701,9 @@ Default value: `$dehydrated::dehydrated_host`
 
 Data type: `Hash`
 
-Hash with the environment variables to set for the
-$dehydrated_domain_validation_hook and also for running the hook in
-dehydrated. Defaults to $dehydrated::dehydrated_environment,
-empty by default.
+Hash of environment variables for the domain validation hook and for
+dehydrated.
+Defaults to `$dehydrated::dehydrated_environment`, which is empty.
 
 Default value: `$dehydrated::dehydrated_environment`
 
@@ -697,10 +711,10 @@ Default value: `$dehydrated::dehydrated_environment`
 
 Data type: `Optional[Dehydrated::Hook]`
 
-Name of the hook script you want to use. Can be left on undef if http-01
-is being used as challengetype to use the built-in http-01 implementation
-of dehydrated. Defaults to $dehydrated::dehydrated_hook, which will use
-"${challengetype}.sh" if the challengetype is not http-01.
+Name of the hook script to use.
+Set it to undef with the `http-01` challenge type to use the built-in http-01
+implementation of dehydrated.
+Defaults to `$dehydrated::dehydrated_hook`, which uses `${challengetype}.sh`.
 
 Default value: `$dehydrated::dehydrated_hook`
 
@@ -708,13 +722,12 @@ Default value: `$dehydrated::dehydrated_hook`
 
 Data type: `String`
 
-Defines the CA you want to use to request certificates. If you want to use a
-non-supported CA, you need to configure it in $dehydrated::letsencrypt_cas
-on your $dehydrated_host.
-Normally, the following CAs are pre-configured:
-v2-staging, v2-production. The ACMEv1 CAs staging and production
-were shut down by Let's Encrypt and are not supported anymore.
-Defaults to $dehydrated::letsencrypt_ca, which points to v2-production.
+The CA to request this certificate from.
+The module pre-configures `v2-staging` and `v2-production`.
+Let's Encrypt shut down the ACMEv1 CAs `staging` and `production`, so the
+module does not support them.
+To use another CA, add it to `$dehydrated::letsencrypt_cas`.
+Defaults to `$dehydrated::letsencrypt_ca`, which points to `v2-production`.
 
 Default value: `$dehydrated::letsencrypt_ca`
 
@@ -722,13 +735,11 @@ Default value: `$dehydrated::letsencrypt_ca`
 
 Data type: `Optional[Dehydrated::Hook]`
 
-Name of the hook script to run before dehydrated is actually executed. Used
-to check if a domain is still valid or if you are allowed to modify it.
-Or whatever else you want to do as preparation.
-Good thing to use before running into limits by trying to request
-certificates for domains you don't own.
-Defaults to $dehydrated::dehydrated_domain_validation_hook where you
-can configure the default for your setup.
+Name of the hook script that runs before dehydrated starts.
+Use it to check that the domain is still valid and that you are allowed to
+modify it, or to do other preparation.
+The check prevents requests for domains that you do not own.
+Defaults to `$dehydrated::dehydrated_domain_validation_hook`.
 
 Default value: `$dehydrated::dehydrated_domain_validation_hook`
 
@@ -736,7 +747,7 @@ Default value: `$dehydrated::dehydrated_domain_validation_hook`
 
 Data type: `Optional[String]`
 
-If your key should be protected by a password, specify it here.
+Password that protects the key. Defaults to undef, which sets no password.
 
 Default value: `undef`
 
@@ -744,31 +755,23 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-Preferred letsencrypt CA chain you want to use
+Preferred CA chain of this certificate.
+Defaults to `$dehydrated::preferred_chain`.
 
 Default value: `$dehydrated::preferred_chain`
 
 ### <a name="dehydrated--certificate--deploy"></a>`dehydrated::certificate::deploy`
 
-Deploy collected certificate and CA files.
+Deploys the certificate and the CA files that the module collected.
 
-Declared by dehydrated::certificate for every certificate, also before
-the first certificate has been issued; files are only managed once the
-certificate is available.
+The dehydrated::certificate defined type declares this type for every
+certificate, also before the first certificate is available. The module manages
+the files only when the certificate is available.
 
-Subscribe your services to Dehydrated::Certificate::Deploy[$dn]: it only
-sends refresh events when the deployed certificate, key, chain or pfx
-files change, not when only the CSR or a staged key changes.
-Declaring it yourself and its parameters are not part of the public API.
-
-present/absent
-absent removes all related files!
-
-Certificate DN
-
-Password of the key if needed to access it.
-
-Custom base filename to use for the certificate files.
+Subscribe your services to Dehydrated::Certificate::Deploy[$dn]. It sends
+refresh events only when a deployed certificate, key, chain or pfx file
+changes, not when only the CSR or a staged key changes.
+Do not declare it yourself; its parameters are not part of the public API.
 
 #### Examples
 
@@ -793,7 +796,7 @@ The following parameters are available in the `dehydrated::certificate::deploy` 
 
 Data type: `Enum['present', 'absent']`
 
-
+Set to `absent` to remove all related files. Defaults to `present`.
 
 Default value: `'present'`
 
@@ -801,7 +804,7 @@ Default value: `'present'`
 
 Data type: `Dehydrated::DN`
 
-
+The distinguished name of the certificate. Defaults to `$name`.
 
 Default value: `$name`
 
@@ -809,7 +812,7 @@ Default value: `$name`
 
 Data type: `Optional[String]`
 
-
+Password to read the key. Defaults to undef, which sets no password.
 
 Default value: `undef`
 
@@ -817,7 +820,8 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-
+The base filename of the certificate files.
+Defaults to undef, which uses the base filename from the certificate facts.
 
 Default value: `undef`
 
@@ -825,7 +829,7 @@ Default value: `undef`
 
 ### <a name="dehydrated_csr"></a>`dehydrated_csr`
 
-CSRs for dehydrated
+Manages certificate signing requests (CSRs) for dehydrated.
 
 #### Properties
 
@@ -863,59 +867,59 @@ The following parameters are available in the `dehydrated_csr` type.
 
 Valid values: `secp384r1`, `rsa`
 
-The algorithm to use, supported: rsa, secp384r1
+The key algorithm. Use `rsa` or `secp384r1`.
 
 Default value: `rsa`
 
 ##### <a name="-dehydrated_csr--common_name"></a>`common_name`
 
-The common name for the csr
+The common name (CN) of the CSR.
 
 ##### <a name="-dehydrated_csr--country"></a>`country`
 
-country part of the certificate name
+The country (C) field of the subject.
 
 ##### <a name="-dehydrated_csr--digest"></a>`digest`
 
-Digest used while signing the CSR, one of SHA256, SHA384, SHA512 (default).
+The digest to sign the CSR with. Use `SHA256`, `SHA384`, or `SHA512`. The default is `SHA512`.
 
 Default value: `SHA512`
 
 ##### <a name="-dehydrated_csr--email_address"></a>`email_address`
 
-emailAddress part of the certificate name
+The email address (`emailAddress`) field of the subject.
 
 ##### <a name="-dehydrated_csr--force"></a>`force`
 
 Valid values: `true`, `false`
 
-Whether to replace the certificate if the private key or CommonName/SANs mismatches
+Replace an existing CSR when its private key, its subject, or its subject alternative names do not match the resource.
 
 Default value: `false`
 
 ##### <a name="-dehydrated_csr--locality"></a>`locality`
 
-locality part of the certificate name
+The locality (L) field of the subject.
 
 ##### <a name="-dehydrated_csr--organization"></a>`organization`
 
-locality part of the certificate name
+The organization (O) field of the subject.
 
 ##### <a name="-dehydrated_csr--organizational_unit"></a>`organizational_unit`
 
-organizational_unit part of the certificate name
+The organizational unit (OU) field of the subject.
 
 ##### <a name="-dehydrated_csr--password"></a>`password`
 
-The optional password for the private key
+The optional password of the private key.
 
 ##### <a name="-dehydrated_csr--path"></a>`path`
 
-Absolute path of the CSR location
+The absolute path of the CSR file.
 
 ##### <a name="-dehydrated_csr--private_key"></a>`private_key`
 
-Absolute path of the key we want to use
+The absolute path of the private key to use.
 
 ##### <a name="-dehydrated_csr--provider"></a>`provider`
 
@@ -924,17 +928,17 @@ usually discover the appropriate provider for your platform.
 
 ##### <a name="-dehydrated_csr--state"></a>`state`
 
-state part of the certificate name
+The state or province (ST) field of the subject.
 
 ##### <a name="-dehydrated_csr--subject_alternative_names"></a>`subject_alternative_names`
 
-SANs to request
+The subject alternative names (SANs) to request. The provider always adds the common name.
 
 Default value: `[]`
 
 ### <a name="dehydrated_dhparam"></a>`dehydrated_dhparam`
 
-DH params for dehydrated
+Manages Diffie-Hellman parameter files for dehydrated.
 
 #### Properties
 
@@ -958,7 +962,7 @@ The following parameters are available in the `dehydrated_dhparam` type.
 
 ##### <a name="-dehydrated_dhparam--path"></a>`path`
 
-Absolute pathname of the DH file
+The absolute path of the DH parameter file.
 
 ##### <a name="-dehydrated_dhparam--provider"></a>`provider`
 
@@ -967,13 +971,13 @@ usually discover the appropriate provider for your platform.
 
 ##### <a name="-dehydrated_dhparam--size"></a>`size`
 
-The DH parameter size, >= 2048
+The size of the DH parameters in bits. The minimum is 2048.
 
 Default value: `2048`
 
 ### <a name="dehydrated_fingerprint"></a>`dehydrated_fingerprint`
 
-Create a fingerprint file key for a private key file.
+Stores the SHA256 fingerprint of the public key that belongs to a private key in a JSON file.
 
 #### Properties
 
@@ -998,15 +1002,15 @@ The following parameters are available in the `dehydrated_fingerprint` type.
 
 ##### <a name="-dehydrated_fingerprint--password"></a>`password`
 
-The optional password for the key
+The optional password of the private key.
 
 ##### <a name="-dehydrated_fingerprint--path"></a>`path`
 
-Fingerprint location, must be absolute.
+The absolute path of the fingerprint file.
 
 ##### <a name="-dehydrated_fingerprint--private_key"></a>`private_key`
 
-Key location, must be absolute.
+The absolute path of the private key.
 
 ##### <a name="-dehydrated_fingerprint--provider"></a>`provider`
 
@@ -1015,7 +1019,7 @@ will usually discover the appropriate provider for your platform.
 
 ### <a name="dehydrated_key"></a>`dehydrated_key`
 
-Create a private key for dehydrated.
+Manages a private key for dehydrated.
 
 #### Properties
 
@@ -1044,20 +1048,22 @@ The following parameters are available in the `dehydrated_key` type.
 
 Valid values: `secp384r1`, `rsa`
 
-Algorithm to use for Key generation, supported: secp384r1, rsa. prime256v1 (P-256) is not supported anymore.
+The key algorithm. Use `rsa` or `secp384r1`. The value `prime256v1` (P-256) is not supported.
 
 Default value: `rsa`
 
 ##### <a name="-dehydrated_key--certificate"></a>`certificate`
 
+The absolute path of the deployed certificate. A staged replacement key (`<path>.next`) replaces the current key when
+this certificate matches it.
 
 ##### <a name="-dehydrated_key--password"></a>`password`
 
-The optional password for the key
+The optional password of the private key.
 
 ##### <a name="-dehydrated_key--path"></a>`path`
 
-Key location, must be absolute.
+The absolute path of the private key.
 
 ##### <a name="-dehydrated_key--provider"></a>`provider`
 
@@ -1066,13 +1072,13 @@ usually discover the appropriate provider for your platform.
 
 ##### <a name="-dehydrated_key--size"></a>`size`
 
-The key size, used for RSA only. Must be >= 3072.
+The key size in bits. The module uses it for RSA keys only. The value must be between 3072 and 16384.
 
 Default value: `3072`
 
 ### <a name="dehydrated_pfx"></a>`dehydrated_pfx`
 
-pkcs12 / pfx files for dehydrated
+Manages PKCS12 (pfx) files for dehydrated.
 
 #### Properties
 
@@ -1104,43 +1110,43 @@ The following parameters are available in the `dehydrated_pfx` type.
 
 ##### <a name="-dehydrated_pfx--ca"></a>`ca`
 
-The path of the ca certificates to put into the pkcs12 container
+The absolute path of the CA certificates to put into the PKCS12 container.
 
 ##### <a name="-dehydrated_pfx--certificate"></a>`certificate`
 
-The path of the certificate to put into the pkcs12 container
+The absolute path of the certificate to put into the PKCS12 container.
 
 ##### <a name="-dehydrated_pfx--certpbe"></a>`certpbe`
 
-The certificate encryption algorithm to use. e.g. AES-256-CBC, 3DES-CBC
+The certificate encryption algorithm, for example `AES-256-CBC` or `3DES-CBC`.
 
 ##### <a name="-dehydrated_pfx--key_password"></a>`key_password`
 
-The optional password for the private key
+The optional password of the private key.
 
 ##### <a name="-dehydrated_pfx--keypbe"></a>`keypbe`
 
-The private key encryption algorithm to use. e.g. AES-256-CBC, 3DES-CBC
+The private key encryption algorithm, for example `AES-256-CBC` or `3DES-CBC`.
 
 ##### <a name="-dehydrated_pfx--mac_algorithm"></a>`mac_algorithm`
 
-The MAC algorithm to use for the PKCS12 container. e.g. sha1, sha256
+The MAC algorithm of the PKCS12 container, for example `sha1` or `sha256`.
 
 ##### <a name="-dehydrated_pfx--password"></a>`password`
 
-The optional password for the pkcs12 container
+The optional password of the PKCS12 container.
 
 ##### <a name="-dehydrated_pfx--path"></a>`path`
 
-Absolute path of the pfx file
+The absolute path of the pfx file.
 
 ##### <a name="-dehydrated_pfx--pkcs12_name"></a>`pkcs12_name`
 
-A string describing the key / pkcs12 container
+The friendly name of the key and the PKCS12 container.
 
 ##### <a name="-dehydrated_pfx--private_key"></a>`private_key`
 
-absolute path of the private keyfile
+The absolute path of the private key file.
 
 ##### <a name="-dehydrated_pfx--provider"></a>`provider`
 
@@ -1153,86 +1159,89 @@ usually discover the appropriate provider for your platform.
 
 Type: Ruby 4.x API
 
-Returns the contents of a file - or nil if the file does not exist. based on file.rb from puppet.
+Returns the content of a file, or `nil` when the file does not exist. Based on the Puppet `file` function.
 
 #### `dehydrated::file(String $files, Optional[String] *$more_files)`
 
 The dehydrated::file function.
 
-Returns: `Optional[String]`
+Returns: `Optional[String]` The content of the last file that exists, or `nil`.
 
 ##### `files`
 
 Data type: `String`
 
-File to check
+The file to read. The path must be absolute.
 
 ##### `*more_files`
 
 Data type: `Optional[String]`
 
-optional other files to check
+Optional other files to read. The function returns the content of the last file that exists.
 
 ## Data types
 
 ### <a name="Dehydrated--Algorithm"></a>`Dehydrated::Algorithm`
 
-Key algorithms supported by this module.
-prime256v1 (ECDSA P-256) is not accepted anymore, see CHANGELOG.md.
+The key algorithms that this module supports.
+The value `prime256v1` (ECDSA P-256) is not accepted. See CHANGELOG.md.
 
 Alias of `Pattern[/^(rsa|secp384r1)$/]`
 
 ### <a name="Dehydrated--CRT"></a>`Dehydrated::CRT`
 
-PEM Certificate
+A PEM encoded certificate.
 
 Alias of `Pattern[/(?m:.*-+BEGIN CERTIFICATE-+.*-+END CERTIFICATE-+.*)/]`
 
 ### <a name="Dehydrated--CSR"></a>`Dehydrated::CSR`
 
-PEM CSR
+A PEM encoded certificate signing request (CSR).
 
 Alias of `Pattern[/(?m:.*-+BEGIN CERTIFICATE REQUEST-+.*-+END CERTIFICATE REQUEST-+.*)/]`
 
 ### <a name="Dehydrated--Challengetype"></a>`Dehydrated::Challengetype`
 
-Valid challenge types for letsencrypt
+The ACME challenge types that dehydrated supports.
 
 Alias of `Pattern[/^(http-01|dns-01|tls-alpn-01)$/]`
 
 ### <a name="Dehydrated--DN"></a>`Dehydrated::DN`
 
-what we can request certificates for.
+A domain name to request a certificate for.
+Use a fully qualified domain name, or a wildcard name such as `*.example.com`.
 
 Alias of `Variant[Stdlib::Fqdn, Dehydrated::WildcardDN]`
 
 ### <a name="Dehydrated--Email"></a>`Dehydrated::Email`
 
-match an email address
+A string that has the form of an email address, for example `admin@example.com`.
 
 Alias of `Pattern[/^(?i:[A-Z0-9_%+"-]+[A-Z0-9._%+"-]+@[A-Z0-9.-]+\.[A-Z]{2,})$/]`
 
 ### <a name="Dehydrated--GitSSHUrl"></a>`Dehydrated::GitSSHUrl`
 
-Match ssh URLs for git
+An SSH URL for Git, for example `git@github.com:dehydrated-io/dehydrated.git`.
 
 Alias of `Pattern[/(?i:^(ssh:\/\/([^\/@]+@)?[^\/]+\/.*|([^@:]+@)?[^:]+:.*))/]`
 
 ### <a name="Dehydrated--GitUrl"></a>`Dehydrated::GitUrl`
 
-a type that hopefully matches all possible git urls.
+The URL of the dehydrated Git repository.
+Use an SSH URL, an HTTP URL, or an absolute path.
 
 Alias of `Variant[Dehydrated::GitSSHUrl, Stdlib::HTTPUrl, Stdlib::Absolutepath]`
 
 ### <a name="Dehydrated--Hook"></a>`Dehydrated::Hook`
 
-Match a filename for a hook, don not follow paths.
+The file name of a hook script.
+Use a file name only: the pattern rejects the slash and the backslash.
 
 Alias of `Pattern[/^[^\\\/]+$/]`
 
 ### <a name="Dehydrated--WildcardDN"></a>`Dehydrated::WildcardDN`
 
-based on Stdlib::Fqdn
+A wildcard domain name, based on `Stdlib::Fqdn`, for example `*.example.com`.
 lint:ignore:140chars
 
 Alias of `Pattern[/^\*\.(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/]`

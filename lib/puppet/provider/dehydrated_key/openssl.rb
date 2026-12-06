@@ -8,15 +8,15 @@ require 'openssl'
 require 'fileutils'
 
 Puppet::Type.type(:dehydrated_key).provide(:openssl) do
-  desc 'Manages private keys for dehydrated with OpenSSL'
+  desc 'Manages private keys for dehydrated with OpenSSL.'
 
   def self.dirname(resource)
     resource[:path].dirname
   end
 
-  # Returns a reason string if the key does not satisfy the key policy
-  # (RSA >= 3072 bits or EC on secp384r1; P-256 is not accepted anymore),
-  # nil otherwise.
+  # Returns a reason string when the key does not satisfy the key policy, or
+  # nil. The policy allows RSA keys with 3072 bits or more, and EC keys on the
+  # secp384r1 curve. P-256 is not accepted.
   def self.weak_key_reason(key)
     min_rsa_bits = 3072
     allowed_ec_curves = %w[secp384r1]
@@ -32,9 +32,8 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
     end
   end
 
-  # Algorithm used to replace a weak key: EC keys always stay EC (P-384),
-  # we never rotate them to RSA just because rsa is the default algorithm.
-  # Other keys use the configured algorithm.
+  # Returns the algorithm to replace a weak key with. An EC key always stays an
+  # EC key (secp384r1). Other keys use the configured algorithm.
   def self.rotation_algorithm(resource, old_key)
     old_key.is_a?(OpenSSL::PKey::EC) ? :secp384r1 : resource[:algorithm]
   end
@@ -63,15 +62,16 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
     end
   end
 
-  # Path of the staged replacement for a weak key. The CSR is generated
-  # from it, and it replaces the current key once the certificate issued
-  # for it has been deployed, so the key in use always matches the
+  # Returns the path of the staged replacement key for a weak key. The module
+  # creates the CSR from this key. The staged key replaces the current key after
+  # the certificate for it is deployed, so the key in use always matches the
   # deployed certificate.
   def self.next_path(path)
     "#{path}.next"
   end
 
-  # Returns the key at path, or nil if it is missing, empty or unreadable.
+  # Returns the key at path, or nil when the key is missing, empty, or cannot
+  # be read. An encrypted key needs the password.
   def self.read_key(path, password)
     return nil unless File.exist?(path)
 
@@ -92,7 +92,7 @@ Puppet::Type.type(:dehydrated_key).provide(:openssl) do
     false
   end
 
-  # Write the key readable for the owner only, File[$key] fixes owner/mode.
+  # Writes the key with mode 0600. The file resource sets the owner and the mode.
   def self.write_key(path, pem)
     File.open(path, File::WRONLY | File::CREAT | File::TRUNC, 0o600) { |f| f.write(pem) }
     File.chmod(0o600, path)

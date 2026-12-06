@@ -6,7 +6,7 @@
 require 'pathname'
 require 'openssl'
 Puppet::Type.type(:dehydrated_dhparam).provide(:openssl) do
-  desc 'Manages dhparam files with OpenSSL'
+  desc 'Manages DH parameter files with OpenSSL.'
 
   commands openssl: 'openssl'
 
@@ -18,7 +18,8 @@ Puppet::Type.type(:dehydrated_dhparam).provide(:openssl) do
 
     begin
       dh = OpenSSL::PKey::DH.new(content)
-      # regenerate if the configured size changed, e.g. from 1024 to 2048.
+      # Regenerate the file when the configured size changed, for example from
+      # 1024 bits to 2048 bits.
       dh.params_ok? && dh.p.num_bits == resource[:size]
     rescue OpenSSL::PKey::DHError
       false

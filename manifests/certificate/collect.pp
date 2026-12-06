@@ -1,18 +1,21 @@
-# A description of what this defined type does
+# Collects the certificate and the CA file of a request and exports them for the
+# requesting host.
 #
-# @summary A short summary of the purpose of this defined type.
+# The dehydrated host collects these exported resources from PuppetDB.
+#
+# @summary Collects the certificate and CA file of a request and exports them.
 #
 # @param request_dn
-# DN of the request we want to collect
+#   The distinguished name of the request.
 #
 # @param request_fqdn
-# FQDN of the requesting host
+#   The FQDN of the host that requests the certificate.
 #
 # @param request_base_dir
-# Base directory for lesencrypt certificates/keys
+#   Directory that holds the files of the request.
 #
 # @param request_base_filename
-# Base filename of the certificate/request/key
+#   The base filename of the certificate, the request and the key.
 #
 # @example
 #   dehydrated::certificate::collect { 'namevar':

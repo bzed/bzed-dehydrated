@@ -1,28 +1,32 @@
-# Does all the necessary things to be able to request a certificate
-# from letsencrypt using the csr created and shipped to the
-# dehydrated_host.
+# Creates the exported resource with the data of one certificate request.
 #
-# @summary Prepare everything to request a certifificate for our CSRs.
+# The dehydrated host collects these resources from PuppetDB. They carry the CSR
+# and the configuration that dehydrated needs to request the certificate.
+#
+# @summary Creates the exported request resource for a CSR.
 #
 # @param request_fqdn
-# FQDN of the host the triggers the request
+#   The FQDN of the host that requests the certificate.
 #
 # @param dn
-# DN of the request
+#   The distinguished name of the request.
 #
 # @param config
-# config for dehydrated for the request
+#   Hash with the dehydrated configuration of the request.
 #
 # @param dehydrated_host
-# Host that run dehydrated
+#   The host that runs dehydrated.
 #
 # @example
 #   dehydrated::certificate::request { 'namevar':
 #       request_fqdn    => 'foo.bar.example.com',
 #       dn              => 'domain.bar.example.com',
 #       config          => {},
-#       dehydrated_host => host.that.runs.dehydrated,
+#       dehydrated_host => 'host.that.runs.dehydrated',
 #   }
+#
+# @note Do not declare this defined type. The module exports it and the
+#   dehydrated host collects it from PuppetDB.
 #
 # @api private
 #

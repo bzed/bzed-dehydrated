@@ -1,9 +1,11 @@
-# A description of what this class does
+# Default values for the parameters of the dehydrated class.
 #
-# @summary A short summary of the purpose of this class
+# The values depend on the kernel. The dehydrated class inherits this class.
+# Do not include it in your own code.
 #
-# @example
-#   include dehydrated::params
+# @summary Sets the default values of the dehydrated class parameters.
+#
+# @api private
 #
 class dehydrated::params {
   # OS settings

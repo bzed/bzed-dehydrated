@@ -1,16 +1,14 @@
-# Triggers key and csr generation and requests the certificate
-# via the host configured in $dehydrated_host.
-# This is the main defined type to use if you want to have a
-# certificate. Together with the defaults in the dehydrated
-# class you should have everything to make requesting certificates
-# possible. Especially the dehydrated::certificate::* types do not
-# have a public API and can change without warning. Don't rely on
-# them.
-# Dehydrated::Certificate[$dn] is also what you want to use to
-# subscribe to if you want to restart services after certificates
-# have been installed/updated.
+# Creates the key and the CSR of a certificate and requests the certificate on
+# the host in `dehydrated_host`.
 #
-# @summary Creates key & csr and request the certificate.
+# Use this defined type to request a certificate. The defaults of the
+# `dehydrated` class usually give you all that you need.
+# The other `dehydrated::certificate::*` defined types are private and can change
+# without warning. Do not use them.
+# Subscribe a service to `Dehydrated::Certificate[$dn]` to restart or reload it
+# after the module installs or updates a certificate.
+#
+# @summary Creates a key and a CSR and requests the certificate.
 #
 # @example
 #   dehydrated::certificate { 'test.example.com': }
@@ -18,71 +16,66 @@
 # @api public
 #
 # @param ensure
-#   present / absent. Defaults to present. absent removes all
-#   files related to this certificate.
+#   Set to `absent` to remove all files of this certificate.
+#   Defaults to `present`.
 # @param dn
-#   The main distinguished name to use for the certificate.
-#   Defaults to $name.
-#
+#   The main distinguished name of the certificate. Defaults to `$name`.
 # @param base_filename
 #   The base part of the filename of all related files.
-#   For wildcard certificates the * is replaced by _wildcard_.
-#   Feel free to use whatever a valid filename is.
+#   The module replaces the `*` of a wildcard certificate with `_wildcard_`.
+#   Defaults to the `dn` with that replacement.
 # @param subject_alternative_names
-#   To request a SAN certificate, pass an array with the
-#   alternative names here. The main $dn will be added automatically.
+#   Array of alternative names to request a SAN certificate.
+#   The module adds `dn` to the array.
 # @param challengetype
-#   Default challengetype to use. Defaults to $dehydrated::challengetype,
-#   which defaults to 'dns-01'. You can specify a different
-#   challengetype for each certificate here.
+#   The challenge type of this certificate.
+#   Supported: `http-01`, `dns-01` and `tls-alpn-01`.
+#   Defaults to `$dehydrated::challengetype`, which defaults to `dns-01`.
 # @param algorithm
-#   Algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
-#   prime256v1 (ECDSA P-256) is not supported anymore.
-#   Defaults to $dehydrated::algorithm, which defaults to 'rsa'.
-#   You can specify a different algorithm for each certificate here.
+#   The key algorithm or elliptic curve of this certificate.
+#   Supported: `rsa` and `secp384r1`.
+#   `prime256v1` (ECDSA P-256) is not supported.
+#   Defaults to `$dehydrated::algorithm`, which defaults to `rsa`.
 # @param key_size
-#   Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
-#   Must be >= 3072. Existing keys below 3072 bits or using P-256 are
-#   rotated automatically: weak EC keys always become secp384r1 keys,
-#   weak RSA keys use the configured algorithm and key_size.
+#   Size of a new RSA key in bits. Only used if `algorithm` is `rsa`.
+#   Must be 3072 or more.
+#   The module rotates existing keys below 3072 bits or with P-256: weak EC keys
+#   become `secp384r1` keys, weak RSA keys use the configured `algorithm` and
+#   `key_size`.
 # @param dh_param_size
-#   Size of the DH params we should generate. Defaults to
-#   $dehydrated::dh_param_size, which defaults to 2048. You can specify a
-#   different DH param size (>= 2048) for each certificate here.
+#   Size of the DH params in bits. Must be 2048 or more.
+#   Defaults to `$dehydrated::dh_param_size`, which defaults to 2048.
 # @param dehydrated_host
-#   $trusted['certname'] of the host which is responsible to request the
-#   certificates from the Let's Encrypt CA. Defaults to
-#   $dehydrated::dehydrated_host where you can configure your default.
+#   The value of `$trusted['certname']` of the host that requests the certificates
+#   from the CA. Defaults to `$dehydrated::dehydrated_host`.
 # @param dehydrated_environment
-#   Hash with the environment variables to set for the
-#   $dehydrated_domain_validation_hook and also for running the hook in
-#   dehydrated. Defaults to $dehydrated::dehydrated_environment,
-#   empty by default.
+#   Hash of environment variables for the domain validation hook and for
+#   dehydrated.
+#   Defaults to `$dehydrated::dehydrated_environment`, which is empty.
 # @param dehydrated_hook
-#   Name of the hook script you want to use. Can be left on undef if http-01
-#   is being used as challengetype to use the built-in http-01 implementation
-#   of dehydrated. Defaults to $dehydrated::dehydrated_hook, which will use
-#   "${challengetype}.sh" if the challengetype is not http-01.
+#   Name of the hook script to use.
+#   Set it to undef with the `http-01` challenge type to use the built-in http-01
+#   implementation of dehydrated.
+#   Defaults to `$dehydrated::dehydrated_hook`, which uses `${challengetype}.sh`.
 # @param letsencrypt_ca
-#   Defines the CA you want to use to request certificates. If you want to use a
-#   non-supported CA, you need to configure it in $dehydrated::letsencrypt_cas
-#   on your $dehydrated_host.
-#   Normally, the following CAs are pre-configured:
-#   v2-staging, v2-production. The ACMEv1 CAs staging and production
-#   were shut down by Let's Encrypt and are not supported anymore.
-#   Defaults to $dehydrated::letsencrypt_ca, which points to v2-production.
+#   The CA to request this certificate from.
+#   The module pre-configures `v2-staging` and `v2-production`.
+#   Let's Encrypt shut down the ACMEv1 CAs `staging` and `production`, so the
+#   module does not support them.
+#   To use another CA, add it to `$dehydrated::letsencrypt_cas`.
+#   Defaults to `$dehydrated::letsencrypt_ca`, which points to `v2-production`.
 # @param dehydrated_domain_validation_hook
-#   Name of the hook script to run before dehydrated is actually executed. Used
-#   to check if a domain is still valid or if you are allowed to modify it.
-#   Or whatever else you want to do as preparation.
-#   Good thing to use before running into limits by trying to request
-#   certificates for domains you don't own.
-#   Defaults to $dehydrated::dehydrated_domain_validation_hook where you
-#   can configure the default for your setup.
+#   Name of the hook script that runs before dehydrated starts.
+#   Use it to check that the domain is still valid and that you are allowed to
+#   modify it, or to do other preparation.
+#   The check prevents requests for domains that you do not own.
+#   Defaults to `$dehydrated::dehydrated_domain_validation_hook`.
 # @param key_password
-#   If your key should be protected by a password, specify it here.
+#   Password that protects the key. Defaults to undef, which sets no password.
 # @param preferred_chain
-#   Preferred letsencrypt CA chain you want to use
+#   Preferred CA chain of this certificate.
+#   Defaults to `$dehydrated::preferred_chain`.
+#
 define dehydrated::certificate (
   Enum['present', 'absent'] $ensure = 'present',
   Dehydrated::DN $dn = $name,

@@ -1,0 +1,63 @@
+---
+name: GitHub Pages
+
+# yamllint disable-line rule:truthy
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch: {}
+
+# Only one deployment at a time. Do not cancel a deployment that runs,
+# so that the site never stays half published.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the puppet-strings HTML documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BUNDLE_WITHOUT: development:system_tests:release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      # Writes the HTML documentation into doc/.
+      - name: Generate the documentation
+        run: bundle exec rake strings:generate
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the documentation
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: doc
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

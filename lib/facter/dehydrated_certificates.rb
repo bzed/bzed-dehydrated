@@ -48,6 +48,10 @@ def handle_requests(config)
   requests
 end
 
+# The requests config with the deployed certificate and the CA certificate of
+# each request. The fact adds the certificates when the Puppet master is not the
+# dehydrated host. Returns nil when this host is not the dehydrated host, or
+# when the config is empty.
 Facter.add(:dehydrated_certificates) do
   setcode do
     config = Facter.value(:dehydrated_config)

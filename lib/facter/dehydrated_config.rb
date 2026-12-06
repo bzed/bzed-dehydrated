@@ -4,6 +4,8 @@ require 'facter'
 require 'json'
 require 'openssl'
 
+# The contents of the config.json file in the module vardir as a hash, or nil
+# when the file does not exist.
 Facter.add(:dehydrated_config) do
   setcode do
     puppet_vardir = Facter.value(:puppet_vardir)
@@ -34,6 +36,10 @@ def get_cert_fingerprints(crt)
   }
 end
 
+# The certificate data of all domains from domains.json, extended with the CSR,
+# the key fingerprints, the certificate serial and fingerprints, and the
+# ready_for_merge flag. Returns an empty hash when the file or the config is
+# missing.
 Facter.add(:dehydrated_domains) do
   setcode do
     puppet_vardir = Facter.value(:puppet_vardir)

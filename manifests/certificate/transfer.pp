@@ -1,29 +1,33 @@
-# Used as exported ressource to ransfer crt/ca files.
+# Transfers the certificate and the CA file as an exported resource.
 #
-# @summary Transfer crt/ca files.
+# @summary Transfers the certificate and the CA file as an exported resource.
 #
 # @param file_type
-# File type to transfer, supports crt and ca.
+#   The file type to transfer. Supported: `crt` and `ca`.
 #
 # @param request_dn
-# DN of the certificate request
+#   The distinguished name of the certificate request.
 #
 # @param request_fqdn
-# Fqdn of the requesting host
+#   The FQDN of the host that requests the certificate.
 #
 # @param request_base_filename
-# Base filename from the request
+#   The base filename of the request.
 #
 # @param file_content
-# Content of the file we want to transfert
+#   The content of the file to transfer.
 #
 # @example
 #   dehydrated::certificate::transfer { 'namevar':
-#       file_type    => 'crt',
-#       request_dn   => 'domain.foo.bar.example.com',
-#       request_fqdn => 'foo.bar.example.com',
-#       file_content => '',
+#       file_type             => 'crt',
+#       request_dn            => 'domain.foo.bar.example.com',
+#       request_fqdn          => 'foo.bar.example.com',
+#       request_base_filename => '_.foo.bar.example.com',
+#       file_content          => '',
 #   }
+#
+# @note Do not declare this defined type. The module exports it and the
+#   dehydrated host collects it from PuppetDB.
 #
 # @api private
 #

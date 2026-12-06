@@ -1,15 +1,16 @@
-# Base class to setup the letsencrypt certificate handling
-# with dehydrated.
+# Base class for the certificate handling with dehydrated.
 #
-# @summary Base class to define necessary variables and include setup classes.
+# The class sets the default values and includes the setup classes. Use
+# `dehydrated::certificate` to request a certificate.
+#
+# @summary Base class that sets the default values and includes the setup classes.
 #
 # @example
-#   # should be sufficient in most cases.
+#   # This is sufficient in most cases.
 #   include dehydrated
 #
-#   # if you are "upgrading" from bzed-letsencrypt,
-#   # you might want to use these options to stay
-#   # compatible with the old group/directory:
+#   # To upgrade from bzed-letsencrypt, use these options to stay
+#   # compatible with the old group and directory:
 #   class { 'dehydrated' :
 #     group    => 'letsencrypt',
 #     base_dir => '/etc/letsencrypt',
@@ -18,142 +19,185 @@
 # @api public
 #
 # @param base_dir
-#   The base directory where keys/csr/certs are stored.
-#   Defaults to:
-#   - on $::os['family']=='Debian': /etc/dehydrated
-#   - on other Linux/Unix systems: /etc/pki/dehydrated
-#   - on windows: C:\LE_certs.
+#   Directory where the module stores the keys, the CSRs and the certificates.
+#   Defaults to `/etc/dehydrated` on Debian, to `/etc/pki/dehydrated` on other
+#   Linux and Unix systems, and to `C:/LE_certs` on Windows.
 # @param crt_dir
-#   The directory where certificates are stored. Defaults to ${base_dir}/certs
+#   Directory where the module stores the certificates.
+#   Defaults to `${base_dir}/certs`.
 # @param csr_dir
-#   The directory where CSRs are stored. Defaults to ${base_dir}/csr
+#   Directory where the module stores the CSRs.
+#   Defaults to `${base_dir}/csr`.
 # @param key_dir
-#   The directory where pricate keys are stored. Defaults to ${base_dir}/private
+#   Directory where the module stores the private keys.
+#   Defaults to `${base_dir}/private`.
 # @param user
-#   Linux: The user who owns the files in /etc/dehydrated.
-#   Windows: The user who owns the files in C:\LE_Certs. Needs to be specified!
+#   The owner of the files in `base_dir`.
+#   On Linux it defaults to the user that runs the Puppet agent.
+#   On Windows you must set it.
 # @param group
-#   Linux: The group which owns the files in /etc/dehydrated.
-#     If you have a non-root process which needs to access private keys, add its user to this group.
-#   Windows: The group which owns the files in C:\LE_Certs. Needs to be specified!
+#   The group that owns the files in `base_dir`.
+#   On Linux it defaults to `dehydrated` when the agent runs as root, and to the
+#   Puppet group otherwise. Add a non-root process to this group to give it
+#   access to the private keys.
+#   On Windows you must set it.
 # @param dehydrated_user
-#   User to run the dehydrated script as. Only used on the host that actually requests certificates.
+#   The user that runs the dehydrated script.
+#   Only used on the dehydrated host.
+#   Defaults to `dehydrated` when the agent runs as root, and to the agent user
+#   otherwise.
 # @param dehydrated_group
-#   Group to run the dehydrated script as. Only used on the host that actually requests certificates.
+#   The group that runs the dehydrated script.
+#   Only used on the dehydrated host.
+#   Defaults to the value of `group`.
 # @param letsencrypt_ca
-#   Let’s Encrypt CA to use. Defaults to v2-production. See the letsencrypt_cas parameter for a way
-#   to specify your own Let’s Encrypt / ACME compatible CA. This configures the default CA to use, but
-#   You can actually define different CAs for each certificate, see the dehydrated::certificate
-#   define for details.
+#   The Let's Encrypt CA to use. Defaults to `v2-production`.
+#   Set `letsencrypt_cas` to add your own ACME compatible CA.
+#   Use `dehydrated::certificate` to set a different CA for one certificate.
 # @param letsencrypt_cas
-#   Hash with the definitions of the official testing and production Let’s Encrypt CAs this
-#   puppet module was tested against.
+#   Hash with the definitions of the ACME compatible CAs that this module
+#   supports. It contains the URL and the hash of the `v2-production` and the
+#   `v2-staging` Let's Encrypt CA. Add your own CA here.
 # @param dh_param_size
-#   Default size of the DH params we should generate. Defaults to 2048,
-#   must be >= 2048.
+#   Size of the DH params in bits. Must be 2048 or more. Defaults to 2048.
 # @param challengetype
-#   Default challengetype to use. Defaults to 'dns-01'. You can specify a different
-#   challengetype for each certificate, see dehydrated::certificate.
+#   Default challenge type. Supported: `http-01`, `dns-01` and `tls-alpn-01`.
+#   Defaults to `dns-01`.
+#   Use `dehydrated::certificate` to set a different type for one certificate.
 # @param algorithm
-#   Default algorithm / elliptic-curve you want to use. Supported: rsa, secp384r1.
-#   prime256v1 (ECDSA P-256) is not supported anymore.
-#   Defaults to rsa. You can specify a different algorithm for each certificate,
-#   see dehydrated::certificate.
+#   Default key algorithm or elliptic curve. Supported: `rsa` and `secp384r1`.
+#   `prime256v1` (ECDSA P-256) is not supported.
+#   Defaults to `rsa`.
+#   Use `dehydrated::certificate` to set a different algorithm for one
+#   certificate.
 # @param key_size
-#   Size of the key if we create a new one.  Only used if algorithm is 'rsa'.
-#   Must be >= 3072, defaults to 3072.
-#   You can specify a different size for each certificate; see dehydrated::certificate.
+#   Size of a new RSA key in bits. Only used if `algorithm` is `rsa`.
+#   Must be 3072 or more. Defaults to 3072.
+#   Use `dehydrated::certificate` to set a different size for one certificate.
 # @param dehydrated_base_dir
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host. Path where the dehydrated
-#   script and configurations/csrs are being stored. Defaults to '/opt/dehydrated'.
+#   Only used on the dehydrated host.
+#   Path where the module stores the dehydrated script and the configuration.
+#   Defaults to `/opt/dehydrated`.
 # @param dehydrated_git_dir
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-#   Path where the dehydrated script is being checkout out into using git.
-#   Defaults to ${dehydrated_base_dir}/dehydrated.
+#   Only used on the dehydrated host.
+#   Path where git checks out the dehydrated script.
+#   Defaults to `${dehydrated_base_dir}/dehydrated`.
 # @param dehydrated_git_tag
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-#   Version of the dehydrated script we want to use.
-#   Change it on your own risk.
+#   Only used on the dehydrated host.
+#   Version of the dehydrated script to use. Defaults to `v0.7.2`.
+#   Change it at your own risk.
 # @param dehydrated_git_url
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-#   Git url to clone dehydrated from. If you have an internal mirror/version, you can override
-#   the default github url here.
+#   Only used on the dehydrated host.
+#   Git URL to clone dehydrated from.
+#   Defaults to `https://github.com/dehydrated-io/dehydrated.git`.
+#   Set it to use an internal mirror.
 # @param dehydrated_host
-#   Default setting for the host you want to request the certificates on.
-#   Required on that host, on all others it is used as default for certificates requested
-#   via dehydrated::certificate. You can specify a different dehydrated_host on each
-#   certificate if you want to.
-#   If $trusted['certname'] == $dehydrated::dehydrated_host, dehydrated will be installed
-#   and the certificate request cronjob will be setup.
+#   The host that requests the certificates. Set it on that host.
+#   On all other hosts it is the default for `dehydrated::certificate`.
+#   You can set a different host for each certificate.
+#   When `$trusted['certname']` matches this value, the class installs dehydrated
+#   and sets up the timer that requests the certificates.
 # @param dehydrated_requests_dir
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-#   Path where requests that need to be handled are being stored.
+#   Only used on the dehydrated host.
+#   Directory where the module stores the requests to handle.
+#   Defaults to `${dehydrated_base_dir}/requests`.
 # @param dehydrated_hooks_dir
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Only used on the dehydrated host.
+#   Directory where the hook scripts must live.
+#   Defaults to `${dehydrated_base_dir}/hooks`.
 # @param dehydrated_requests_config
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Only used on the dehydrated host.
+#   JSON file with the merged configuration of all requests.
+#   Defaults to `${dehydrated_base_dir}/requests.json`.
 # @param dehydrated_wellknown_dir
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Only used on the dehydrated host.
+#   Directory that serves the tokens of the `http-01` challenge.
+#   Defaults to `${dehydrated_base_dir}/acme-challenges`.
 # @param dehydrated_alpncert_dir
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Only used on the dehydrated host.
+#   Directory for the certificates of the `tls-alpn-01` challenge.
+#   Defaults to `${dehydrated_base_dir}/alpn-certs`.
 # @param dehydrated_host_packages
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Only used on the dehydrated host.
+#   Packages to install on the dehydrated host. Defaults to `['jq']`.
 # @param dehydrated_environment
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Only used on the dehydrated host.
+#   Hash of environment variables for dehydrated, for the hook and for the domain
+#   validation hook. Empty by default.
 # @param job_runner_log_level
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-#   Log level of the dehydrated job runner, passed to it in DEHYDRATED_LOG_LEVEL.
-#   Supported: debug, info, warning, error. Defaults to 'info'.
+#   Only used on the dehydrated host.
+#   Log level of the dehydrated job runner. The systemd unit passes it in
+#   `DEHYDRATED_LOG_LEVEL`.
+#   Supported: `debug`, `info`, `warning` and `error`. Defaults to `info`.
 # @param job_runner_ruby
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
-#   Ruby interpreter used to run the dehydrated job runner. Defaults to
-#   '/opt/puppetlabs/puppet/bin/ruby' when the agent runs from a
-#   puppetlabs/openvox installation, '/usr/bin/ruby' otherwise.
+#   Only used on the dehydrated host.
+#   Ruby interpreter for the dehydrated job runner.
+#   Defaults to `/opt/puppetlabs/puppet/bin/ruby` when the agent runs from a
+#   puppetlabs/openvox installation, and to `/usr/bin/ruby` otherwise.
 # @param dehydrated_domain_validation_hook
-#   Only used if $trusted['certname'] == $dehydrated::dehydrated_host.
+#   Only used on the dehydrated host.
+#   Name of the hook script that runs before dehydrated starts.
+#   The script must live in `dehydrated_hooks_dir`.
+#   Use it to check that you are allowed to request a certificate for a domain.
+#   Defaults to undef, which runs no validation hook.
 # @param dehydrated_hook
-#   Name of the hook script dehydrated will use to validate the authorization request. The hook script
-#   must live in the $dehydrated_hooks_dir on $dehydrated::dehydrated_host.
+#   Name of the hook script that dehydrated uses to validate the authorization
+#   request. The script must live in `dehydrated_hooks_dir` on the dehydrated
+#   host. Defaults to `${challengetype}.sh`.
 # @param accounts_per_agent
-#   Create one ACME account per puppet client (true; the default), or one account globally.
+#   Create one ACME account for each Puppet client (`true`, the default), or one
+#   account for all clients.
 # @param dehydrated_status_file
-#   File the dehydrated job runner will dump its status into. Pretty printed JSON.
+#   Only used on the dehydrated host.
+#   File where the job runner writes its status as pretty printed JSON.
+#   Defaults to `${dehydrated_base_dir}/status.json`.
 # @param dehydrated_monitoring_status_file
-#   Status file for monitoring with check_statusfile, see README.md for details.
+#   Only used on the dehydrated host.
+#   Status file for monitoring with check_statusfile. It contains `OK` or
+#   `CRITICAL` and a summary of the results.
+#   Defaults to `${dehydrated_base_dir}/monitoring.status`.
+#   See README.md for details.
 # @param manage_user
-#   Create $dehydrated_user/$dehydrated_group and $user/$group if necessary.
+#   Create `dehydrated_user`/`dehydrated_group` and `user`/`group` when
+#   necessary. Defaults to `true` when the agent runs as root on Linux, and to
+#   `false` otherwise.
 # @param manage_packages
-#   Install required packages using ensure_packages?
-#   Should be safe to leave enabled in most cases.
+#   Install the packages in `packages` and in `pki_packages`.
+#   Defaults to `true` on Linux and to `false` on Windows.
+#   It is safe to keep it enabled.
 # @param pki_packages
-#   Required packages to create /etc/pki. Not really used yet.
+#   Packages to install to create `/etc/pki`. Defaults to an empty array, so no
+#   package is installed.
 # @param packages
-#   The list of packages we actually need to install to make this module work properly.
-#   You are free to modify this list if you need to.
+#   Packages to install for this module.
+#   Defaults to `['git', 'openssl']` on Linux and to an empty array on Windows.
+#   Add more packages when you need them.
 # @param certificates
-#   Allows to request certificates instead of using dehydrated::certificate.
-#   The puppet definition of this rather complex parameter is
+#   Requests certificates without `dehydrated::certificate`.
+#   The type is
 #       Array[Variant[Dehydrated::DN, Tuple[Dehydrated::DN, Array[Dehydrated::DN]]]]
-#   So basically, you need to specify an Array. Contents are either a
-#   - distinguished name
-#   - tuple with [distinguished name, array of distinguished names]
-#   The first case requests a default certificate. The tuple version will request a
-#   SAN certificate.
+#   Each entry is a distinguished name or a tuple of a distinguished name and an
+#   array of subject alternative names.
+#   A single name requests a default certificate.
+#   A tuple requests a SAN certificate.
 # @param build_pfx_files
-#   Create PKCS12 container with key, certificate and ca certificates.
-#   Defaults to true on windows, to false on all other OS.
+#   Create a PKCS12 container with the key, the certificate and the CA
+#   certificates.
+#   Defaults to `true` on Windows and to `false` on all other systems.
 # @param preferred_chain
-#   Preferred dehydrated CA chain to use
+#   Preferred CA chain of the certificate.
+#   The module writes it as `PREFERRED_CHAIN` into the dehydrated configuration.
+#   Defaults to undef, which sets no preferred chain.
 # @param pkcs12_mac_algorithm
-#   The MAC algorithm to use for PKCS12 files, e.g. `sha1`, `sha256`.
+#   The MAC algorithm for PKCS12 files, for example `sha1` or `sha256`.
 #   Defaults to `undef`, which uses the OpenSSL default.
-#   Specifying `sha1` can be necessary for compatibility with older systems.
+#   Set `sha1` if you need compatibility with older systems.
 # @param pkcs12_certpbe
-#   The certificate encryption algorithm for PKCS12 files, e.g. `AES-256-CBC`.
-#   Defaults to `undef`, which uses the OpenSSL default.
+#   The certificate encryption algorithm for PKCS12 files, for example
+#   `AES-256-CBC`. Defaults to `undef`, which uses the OpenSSL default.
 # @param pkcs12_keypbe
-#   The private key encryption algorithm for PKCS12 files, e.g. `AES-256-CBC`.
-#   Defaults to `undef`, which uses the OpenSSL default.
+#   The private key encryption algorithm for PKCS12 files, for example
+#   `AES-256-CBC`. Defaults to `undef`, which uses the OpenSSL default.
 #
 class dehydrated (
   Stdlib::Absolutepath $base_dir = $dehydrated::params::base_dir,

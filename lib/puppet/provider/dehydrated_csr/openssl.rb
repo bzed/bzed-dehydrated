@@ -6,11 +6,12 @@
 require 'pathname'
 require 'openssl'
 Puppet::Type.type(:dehydrated_csr).provide(:openssl) do
-  desc 'Manages certificate signing requests with OpenSSL'
+  desc 'Manages certificate signing requests with OpenSSL.'
 
-  # The key the CSR is created from: a staged replacement key
-  # (<private_key>.next, see dehydrated_key) if there is one, so the
-  # certificate is issued for the key that replaces the current one.
+  # Returns the key to create the CSR from. When a staged replacement key
+  # (`<private_key>.next`, see dehydrated_key) exists, the method returns that
+  # key. The certificate is then issued for the key that replaces the current
+  # key.
   def self.signing_key_path(resource)
     staged = "#{resource[:private_key]}.next"
     File.exist?(staged) ? staged : resource[:private_key]
@@ -83,7 +84,8 @@ Puppet::Type.type(:dehydrated_csr).provide(:openssl) do
       begin
         request.verify(priv)
       rescue OpenSSL::X509::RequestError
-        # raised if the key type changed, e.g. after rotating a P-256 key to RSA
+        # This occurs when the key type changed, for example when a P-256 key
+        # was replaced by an RSA key.
         false
       end
     else

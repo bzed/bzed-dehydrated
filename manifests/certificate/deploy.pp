@@ -1,28 +1,28 @@
-# Deploy collected certificate and CA files.
+# Deploys the certificate and the CA files that the module collected.
 #
-# Declared by dehydrated::certificate for every certificate, also before
-# the first certificate has been issued; files are only managed once the
-# certificate is available.
+# The dehydrated::certificate defined type declares this type for every
+# certificate, also before the first certificate is available. The module manages
+# the files only when the certificate is available.
 #
-# Subscribe your services to Dehydrated::Certificate::Deploy[$dn]: it only
-# sends refresh events when the deployed certificate, key, chain or pfx
-# files change, not when only the CSR or a staged key changes.
-# Declaring it yourself and its parameters are not part of the public API.
+# Subscribe your services to Dehydrated::Certificate::Deploy[$dn]. It sends
+# refresh events only when a deployed certificate, key, chain or pfx file
+# changes, not when only the CSR or a staged key changes.
+# Do not declare it yourself; its parameters are not part of the public API.
 #
-# @summary Deploy collected certificate and CA files.
+# @summary Deploys the certificate and the CA files that the module collected.
 #
 # @param ensure
-# present/absent
-# absent removes all related files!
+#   Set to `absent` to remove all related files. Defaults to `present`.
 #
 # @param dn
-# Certificate DN
+#   The distinguished name of the certificate. Defaults to `$name`.
 #
 # @param key_password
-# Password of the key if needed to access it.
+#   Password to read the key. Defaults to undef, which sets no password.
 #
 # @param custom_base_filename
-# Custom base filename to use for the certificate files.
+#   The base filename of the certificate files.
+#   Defaults to undef, which uses the base filename from the certificate facts.
 #
 # @example Reload a service when the deployed files change
 #   service { 'haproxy':

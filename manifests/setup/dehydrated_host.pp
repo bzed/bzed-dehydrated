@@ -1,8 +1,8 @@
-# Setup dehydrated and necessary files and folders
-# on $dehydrated::dehydrated_host. Don't use it in
-# your code.
+# Sets up dehydrated, its users and its groups on the dehydrated host.
+# The class also creates the systemd timer that runs the job runner.
+# Do not include this class in your own code.
 #
-# @summary setup dehydrated and users/groups for it
+# @summary Sets up dehydrated, its users and its groups on the dehydrated host.
 #
 # @api private
 #
