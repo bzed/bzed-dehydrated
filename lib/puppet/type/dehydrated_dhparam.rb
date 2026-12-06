@@ -5,12 +5,12 @@
 
 require 'pathname'
 Puppet::Type.newtype(:dehydrated_dhparam) do
-  desc 'DH params for dehydrated'
+  desc 'Manages Diffie-Hellman parameter files for dehydrated.'
 
   ensurable
 
   newparam(:path, namevar: true) do
-    desc 'Absolute pathname of the DH file'
+    desc 'The absolute path of the DH parameter file.'
     validate do |value|
       path = Pathname.new(value)
       raise ArgumentError, "Path must be absolute: #{path}" unless path.absolute?
@@ -18,7 +18,7 @@ Puppet::Type.newtype(:dehydrated_dhparam) do
   end
 
   newparam(:size) do
-    desc 'The DH parameter size, >= 2048'
+    desc 'The size of the DH parameters in bits. The minimum is 2048.'
     defaultto 2048
     validate do |value|
       size = value.to_i

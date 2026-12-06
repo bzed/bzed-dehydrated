@@ -5,12 +5,12 @@
 
 require 'pathname'
 Puppet::Type.newtype(:dehydrated_key) do
-  desc 'Create a private key for dehydrated.'
+  desc 'Manages a private key for dehydrated.'
 
   ensurable
 
   newparam(:path, namevar: true) do
-    desc 'Key location, must be absolute.'
+    desc 'The absolute path of the private key.'
     validate do |value|
       path = Pathname.new(value)
       raise Puppet::Error, "Path must be absolute: #{path}" unless path.absolute?
@@ -18,7 +18,7 @@ Puppet::Type.newtype(:dehydrated_key) do
   end
 
   newparam(:algorithm) do
-    desc 'Algorithm to use for Key generation, supported: secp384r1, rsa. prime256v1 (P-256) is not supported anymore.'
+    desc 'The key algorithm. Use `rsa` or `secp384r1`. The value `prime256v1` (P-256) is not supported.'
     newvalues(:secp384r1, :rsa)
     defaultto :rsa
 
@@ -26,9 +26,7 @@ Puppet::Type.newtype(:dehydrated_key) do
   end
 
   newparam(:certificate) do
-    desc 'Absolute path of the deployed certificate. A staged replacement key ' \
-         '(<path>.next, created when the existing key is too weak) is moved into ' \
-         'place once this certificate matches it.'
+    desc 'The absolute path of the deployed certificate. A staged replacement key (`<path>.next`) replaces the current key when this certificate matches it.'
     validate do |value|
       path = Pathname.new(value)
       raise Puppet::Error, "Path must be absolute: #{path}" unless path.absolute?
@@ -36,11 +34,11 @@ Puppet::Type.newtype(:dehydrated_key) do
   end
 
   newparam(:password) do
-    desc 'The optional password for the key'
+    desc 'The optional password of the private key.'
   end
 
   newparam(:size) do
-    desc 'The key size, used for RSA only. Must be >= 3072.'
+    desc 'The key size in bits. The module uses it for RSA keys only. The value must be between 3072 and 16384.'
     defaultto 3072
 
     validate do |value|

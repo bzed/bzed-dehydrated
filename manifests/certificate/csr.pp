@@ -1,64 +1,74 @@
-# Manage certificate keys and create CSRs for the
-# configured domains / altnames.
+# Manages the key files and creates the CSRs for the configured domains and
+# subject alternative names.
 #
-# @summary Creates a key file with CSR
+# @summary Creates the key and the CSR.
 #
 # @param dn
-# Certificate DN
+#   The common name of the certificate.
 #
 # @param subject_alternative_names
-# Array of SANs
+#   Array of subject alternative names for the CSR.
 #
 # @param base_filename
-# base filename, used for csr/key filename by default
+#   The base filename of the CSR and of the key. Defaults to `$name`.
 #
 # @param csr_filename
-# filename for the csr file
+#   Filename of the CSR file. Defaults to `${name}.csr`.
 #
 # @param key_filename
-# filename for the key file
+#   Filename of the key file. Defaults to `${name}.key`.
 #
 # @param algorithm
-# algorithm to use, defaults to rsa
+#   The key algorithm. Supported: `rsa` and `secp384r1`. Defaults to `rsa`.
 #
 # @param country
-# country to write into the csr, not used by letsencrypt
+#   The country to write into the CSR. Let's Encrypt does not use it.
+#   Defaults to undef.
 #
 # @param state
-# state to write into the csr, not used by letsencrypt
+#   The state to write into the CSR. Let's Encrypt does not use it.
+#   Defaults to undef.
 #
 # @param locality
-# locality to write into the csr, not used by letsencrypt
+#   The locality to write into the CSR. Let's Encrypt does not use it.
+#   Defaults to undef.
 #
 # @param organization
-# organization to write into the csr, not used by letsencrypt
+#   The organization to write into the CSR. Let's Encrypt does not use it.
+#   Defaults to undef.
 #
 # @param organizational_unit
-# organizational_unit to write into the csr, not used by letsencrypt
+#   The organizational unit to write into the CSR. Let's Encrypt does not use it.
+#   Defaults to undef.
 #
 # @param email_address
-# email address to write into the csr, not used by letsencrypt
+#   The email address to write into the CSR. Let's Encrypt does not use it.
+#   Defaults to undef.
 #
 # @param key_password
-# Set / use key password to access/write the key
+#   Password to read and to write the key.
+#   Defaults to undef, which sets no password.
 #
 # @param ensure
-# Ensure absent/present
+#   Set to `absent` to remove the key and the CSR. Defaults to `present`.
 #
 # @param force
-# Overwrite csr if it exists and doesn't match
+#   Set to `true` to replace a CSR that does not match the key or the names.
+#   Defaults to `true`.
 #
 # @param size
-# Optional RSA key size, must be >= 3072
+#   Size of a new RSA key in bits. Must be 3072 or more.
+#   Defaults to undef, which uses the default of `dehydrated_key` (3072 bits).
 #
 # @param digest
-# Digest to use: SHA256, SHA384 or SHA512 (default).
-# MD2/4/5, SHA1 and SHA224 are not accepted anymore.
+#   The digest to sign the CSR with: `SHA256`, `SHA384` or `SHA512`.
+#   The module does not accept `MD2/4/5`, `SHA1` or `SHA224`.
+#   Defaults to `SHA512`.
 #
 # @example
-#   dehydrated::csr { '_wildcard_.example.com':
-#     $subject_alternative_names => [],
-#     $dn                        => '*.example.com'
+#   dehydrated::certificate::csr { '_wildcard_.example.com':
+#     subject_alternative_names => [],
+#     dn                        => '*.example.com',
 #   }
 #
 # @api private

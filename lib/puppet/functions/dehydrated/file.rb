@@ -2,10 +2,11 @@
 
 require 'base64'
 
-# @summary Returns the contents of a file - or nil if the file does not exist. based on file.rb from puppet.
+# @summary Returns the content of a file, or `nil` when the file does not exist. Based on the Puppet `file` function.
 Puppet::Functions.create_function(:'dehydrated::file') do
-  # @param files File to check
-  # @param more_files optional other files to check
+  # @param files The file to read. The path must be absolute.
+  # @param more_files Optional other files to read. The function returns the content of the last file that exists.
+  # @return [Optional[String]] The content of the last file that exists, or `nil`.
   dispatch :getfile do
     required_param 'String', :files
     optional_repeated_param 'String', :more_files

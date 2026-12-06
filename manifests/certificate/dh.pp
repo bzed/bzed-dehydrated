@@ -1,19 +1,19 @@
-# Create dh params files as necessary.
+# Creates the DH params file of a certificate.
 #
-# @summary Create the DH params file.
+# @summary Creates the DH params file of a certificate.
 #
 # @param dn
-# DN for the certificate
+#   The distinguished name of the certificate.
 #
 # @param dh_param_size
-# Size of the DH params. Values below 2048 (e.g. from facts written by
-# older module versions) are raised to 2048.
+#   Size of the DH params in bits. The module raises values below 2048, for
+#   example values from facts of older module versions, to 2048.
 #
 # @param base_filename
-# Filename of the DH file without .dh
+#   The filename of the DH file without `.dh`. Defaults to `$name`.
 #
 # @param ensure
-# present or absent
+#   Set to `absent` to remove the DH file. Defaults to `present`.
 #
 # @example
 #   dehydrated::certificate::dh { 'test.example.com':

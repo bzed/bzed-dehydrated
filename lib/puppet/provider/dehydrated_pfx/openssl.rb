@@ -3,7 +3,7 @@
 require 'pathname'
 require 'openssl'
 Puppet::Type.type(:dehydrated_pfx).provide(:openssl) do
-  desc 'Manages pkcs12/pfx file creation with OpenSSL'
+  desc 'Manages PKCS12 (pfx) files with OpenSSL.'
 
   commands openssl: 'openssl'
 
@@ -30,7 +30,7 @@ Puppet::Type.type(:dehydrated_pfx).provide(:openssl) do
   def exists?
     if File.exist?(resource[:path])
       begin
-        # use binary mode as ruby is picky on windows.
+        # Read in binary mode because Ruby on Windows needs it.
         pfx_data = File.binread(resource[:path])
         pfx = OpenSSL::PKCS12.new(pfx_data, resource[:key_password])
         ca = self.class.certificate(resource[:ca], true)
@@ -59,14 +59,14 @@ Puppet::Type.type(:dehydrated_pfx).provide(:openssl) do
     return false unless key
 
     unless cert.check_private_key(key)
-      # Happens after a key rotation until the new certificate was issued.
+      # This occurs after a key rotation, until the new certificate is issued.
       Puppet.warning("#{resource[:path]}: certificate does not match private key (yet), not building pfx file.")
       return false
     end
 
     begin
-      # The `macalg` parameter is not available in the OpenSSL Ruby version that is shipped with
-      # puppet. Use the command line tool instead.
+      # The `macalg` parameter is not available in the OpenSSL Ruby version that
+      # ships with Puppet. Use the command line tool instead.
       if resource[:mac_algorithm] && (Gem::Version.new(RUBY_VERSION) < Gem::Version.new('3.3.0'))
         cmd = [
           'pkcs12', '-export',
@@ -87,8 +87,8 @@ Puppet::Type.type(:dehydrated_pfx).provide(:openssl) do
         cmd.push('-passin', "pass:#{resource[:key_password]}") if resource[:key_password]
         openssl(cmd)
       else
-        # Use the native Ruby method when no specific MAC algorithm is required.
-        # or ruby >= 3.3.0
+        # Use the native Ruby method when no specific MAC algorithm is required,
+        # or with Ruby 3.3.0 or later.
         keypbe = resource[:keypbe]
         certpbe = resource[:certpbe]
         if keypbe == 'NONE' && certpbe == 'NONE'
@@ -106,10 +106,10 @@ Puppet::Type.type(:dehydrated_pfx).provide(:openssl) do
           certpbe,
         )
 
-        # only available with ruby >= 3.3.0
+        # Only available with Ruby 3.3.0 or later.
         pfx.set_mac(nil, nil, nil, resource[:mac_algorithm]) if resource[:mac_algorithm]
 
-        # use binary mode as windows is extra picky.
+        # Write in binary mode because Windows needs it.
         File.binwrite(resource[:path], pfx.to_der)
       end
     rescue OpenSSL::PKCS12::PKCS12Error, Puppet::ExecutionFailure => e

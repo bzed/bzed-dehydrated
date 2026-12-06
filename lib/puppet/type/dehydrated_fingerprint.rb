@@ -2,12 +2,12 @@
 
 require 'pathname'
 Puppet::Type.newtype(:dehydrated_fingerprint) do
-  desc 'Create a fingerprint file key for a private key file.'
+  desc 'Stores the SHA256 fingerprint of the public key that belongs to a private key in a JSON file.'
 
   ensurable
 
   newparam(:path, namevar: true) do
-    desc 'Fingerprint location, must be absolute.'
+    desc 'The absolute path of the fingerprint file.'
     validate do |value|
       path = Pathname.new(value)
       raise Puppet::Error, "Path must be absolute: #{path}" unless path.absolute?
@@ -15,7 +15,7 @@ Puppet::Type.newtype(:dehydrated_fingerprint) do
   end
 
   newparam(:private_key) do
-    desc 'Key location, must be absolute.'
+    desc 'The absolute path of the private key.'
     validate do |value|
       path = Pathname.new(value)
       raise Puppet::Error, "Path must be absolute: #{path}" unless path.absolute?
@@ -23,7 +23,7 @@ Puppet::Type.newtype(:dehydrated_fingerprint) do
   end
 
   newparam(:password) do
-    desc 'The optional password for the key'
+    desc 'The optional password of the private key.'
   end
 
   autorequire(:dehydrated_key) do

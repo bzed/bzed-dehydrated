@@ -1,8 +1,8 @@
-# This class creates all the necessary files and folders
-# do handle key/csr creation and crt storage.
-# It shoudld never be included in your puppet code.
+# Creates the files and folders for key creation, CSR creation and certificate
+# storage.
+# Do not include this class in your own code.
 #
-# @summary Setup required files and folders. Don't include/call this class.
+# @summary Creates the files and folders for keys, CSRs and certificates.
 #
 # @api private
 #
