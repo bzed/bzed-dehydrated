@@ -207,8 +207,9 @@ is harmless, but unnecessary.
 
 Only RSA keys with at least 3072 bits (default: 3072) and ECDSA keys on
 `secp384r1` (P-384) are supported. ECDSA P-256 (`prime256v1`) and RSA keys
-below 3072 bits are refused, following Chrome's announced move away from
-ECDSA P-256 as part of its post-quantum migration.
+below 3072 bits are refused, following Chrome's
+[announced move away from ECDSA P-256](https://blog.google/security/keeping-https-connections-safe-in-chrome/)
+as part of its post-quantum migration.
 
 * Configuring `algorithm => 'prime256v1'` or a `key_size` below 3072 fails
   catalog compilation.

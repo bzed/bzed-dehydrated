@@ -6,10 +6,20 @@
 
 **Breaking changes**: ECDSA P-256 and RSA keys below 3072 bits are not accepted anymore.
 
-Chrome announced that it will stop trusting
+Chrome [announced](https://blog.google/security/keeping-https-connections-safe-in-chrome/) that it will stop trusting
 CA keys using ECDSA P-256 as of March 15, 2027, and strongly encourages website
 operators to migrate their own server keys away from P-256 as well. This release
-enforces that for all certificates managed by this module:
+enforces that for all certificates managed by this module (see below).
+
+**Upgrading**: the `dehydrated_key` type gained a new `certificate`
+parameter. Puppet server does not reload Ruby types from modules on its own, so
+after deploying this release run `puppet generate types --force` for each
+environment if you use environment isolation (stale
+`.resource_types/dehydrated_key.pp` files), and reload or restart puppetserver
+(or flush its environment cache). Otherwise catalogs fail with
+`no parameter named 'certificate' ... on Dehydrated_key[...]`.
+
+Changes:
 
 - `Dehydrated::Algorithm` no longer accepts `prime256v1`; supported are `rsa`
   and `secp384r1`. Configuring `prime256v1` fails catalog compilation.
