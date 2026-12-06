@@ -243,24 +243,16 @@ Ruby 3.3.0 and newer can set the MAC algorithm with its OpenSSL library. If you 
 
 ## Development
 
-Use the GitHub issue tracker and send pull requests. Make sure that `pdk validate` and `pdk test unit` pass for your pull request.
+Use the GitHub issue tracker and send pull requests. Make sure that these commands pass for your pull request:
 
-### For a release:
- -  Update CHANGELOG.md
+    bundle exec rake validate lint check rubocop
+    bundle exec rake spec
 
- -  Update gh\_pages:
+If you change a documentation comment in `manifests/`, `types/` or `lib/`, update REFERENCE.md and commit it with your change:
 
-        bundle exec rake strings:gh_pages:update
+    bundle exec rake strings:generate:reference
 
- -  Update REFERENCE.md:
-
-        puppet strings generate --format markdown --out REFERENCE.md
-
- -  Release:
-
-        pdk build
-
- -  Bump the version number in metadata.json.
+**Note:** CI fails if REFERENCE.md does not match the code. CI builds and publishes the [GitHub Pages documentation](https://bzed.github.io/bzed-dehydrated/) for each change on `master`.
 
 ### Support and help
 This Puppet module has no commercial support. Open a bug in the issue tracker if you need help. Add enough information about your setup and about the steps that you did so far.
