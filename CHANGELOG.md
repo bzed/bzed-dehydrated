@@ -1,5 +1,26 @@
 # Change log
 
+## [3.1.0](https://github.com/bzed/bzed-dehydrated/tree/3.1.0) (2026-12-07)
+
+[Full Changelog](https://github.com/bzed/bzed-dehydrated/compare/3.0.0...3.1.0)
+
+This release changes only the documentation and the CI. The module code does not change.
+
+Changes:
+
+- The documentation now follows ASD-STE100 Simplified Technical English. This
+  applies to `README.md`, `REFERENCE.md` and the puppet-strings comments.
+- The documentation now matches the code. The corrections include the supported
+  Puppet versions, the systemd timer, the PFX options and the
+  `dehydrated_csr` parameters.
+- The `certificate` parameter of `dehydrated_key` now shows its description
+  in `REFERENCE.md`.
+- `dehydrated::params` and `dehydrated::setup::requests` are now marked
+  `@api private`. Do not use them in your own code.
+- CI builds and publishes the [HTML documentation](https://bzed.github.io/bzed-dehydrated/)
+  on GitHub Pages for each push to `master`.
+- `AGENTS.md` describes the documentation rules for contributors.
+
 ## [3.0.0](https://github.com/bzed/bzed-dehydrated/tree/3.0.0) (2026-12-06)
 
 [Full Changelog](https://github.com/bzed/bzed-dehydrated/compare/2.0.3...3.0.0)
